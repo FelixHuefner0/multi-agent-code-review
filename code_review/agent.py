@@ -1,0 +1,140 @@
+"""Multi-agent code review: the orchestration graph (ADK 2.x Workflow).
+
+Owner: Person 1 (Architecture & Orchestration).
+
+    START → prepare_review → supervisor_planner → reviewer → queue_findings
+    queue_findings      ─VALIDATE→ validator → check_validations
+                        ─DECIDE──→ supervisor_decider
+    check_validations   ─REBUT───→ reviewer_rebuttal → queue_findings   (max. 1 round)
+                        ─DECIDE──→ supervisor_decider
+    supervisor_decider → assemble_review
+
+LLM agents do the judgement; the plain functions below do the bookkeeping
+(parsing, the findings ledger, routing). The control flow is therefore fixed
+and reproducible, which matters for benchmarking.
+
+Run:  adk web .            (pick "code_review")
+      python -m code_review path/to/file.py [--diff change.diff]
+"""
+
+import json
+
+from google.adk import Context, Event, Workflow
+
+from . import memory
+from .agents.reviewer import rebuttal, reviewer
+from .agents.supervisor import decider, planner
+from .agents.validator import validator
+from .config import MAX_CONTEXT_CHARS, MAX_DEBATE_ROUNDS
+from .schemas import (
+    CodeReview,
+    FindingList,
+    LedgerEntry,
+    ReviewedFinding,
+    ReviewRequest,
+    SupervisorDecision,
+    Validation,
+)
+
+UNVERIFIED = ("not_testable", "inconclusive")
+DISPUTED = ("refuted", "inconclusive")
+
+
+def parse_request(text: str) -> ReviewRequest:
+    """Accepts a ReviewRequest as JSON; any other text is reviewed as a single snippet."""
+    try:
+        return ReviewRequest.model_validate_json(text)
+    except ValueError:
+        return ReviewRequest(files=[{"path": "snippet.py", "content": text}])
+
+
+def _to_json(ledger_entries: list[LedgerEntry]) -> str:
+    return json.dumps([entry.model_dump() for entry in ledger_entries], indent=2)
+
+
+def build_review(decision: SupervisorDecision, ledger: dict) -> CodeReview:
+    """Confirmed findings are always reported, refuted ones never. The supervisor
+    only chooses among the findings that could not be tested."""
+    findings = []
+    for entry in memory.entries(ledger):
+        verdict = entry.validation.verdict if entry.validation else "inconclusive"
+        keep = verdict == "confirmed" or (verdict in UNVERIFIED and entry.finding.id in decision.keep_unverified)
+        if keep:
+            evidence = entry.validation.evidence if entry.validation else ""
+            findings.append(ReviewedFinding(**entry.finding.model_dump(), verdict=verdict, evidence=evidence))
+    return CodeReview(summary=decision.summary, recommendation=decision.recommendation, findings=findings)
+
+
+# ── Function nodes ─────────────────────────────────────────────────────────────
+
+
+def prepare_review(node_input: str) -> Event:
+    """Parses the user message and resets the short-term memory for this run."""
+    request = parse_request(node_input)
+    return Event(
+        output="Write the review plan.",
+        state={
+            memory.REQUEST: request.model_dump(),
+            memory.CODE_CONTEXT: memory.render_code_context(request, MAX_CONTEXT_CHARS),
+            memory.LEDGER: {},
+            memory.PENDING: [],
+            memory.DEBATE_ROUND: 0,
+        },
+    )
+
+
+def queue_findings(node_input: FindingList, ctx: Context) -> Event:
+    """Adds new or restated findings to the ledger and hands them to the validator."""
+    ledger = memory.add_findings(ctx.state[memory.LEDGER], node_input.findings)
+    pending = [finding.id for finding in node_input.findings]
+    if not pending:
+        return Event(route="DECIDE", output=_to_json(memory.entries(ledger)), state={memory.LEDGER: ledger})
+    batch = [LedgerEntry.model_validate(ledger[finding_id]) for finding_id in pending]
+    return Event(
+        route="VALIDATE",
+        output=json.dumps([entry.finding.model_dump() for entry in batch], indent=2),
+        state={memory.LEDGER: ledger, memory.PENDING: pending},
+    )
+
+
+def check_validations(ctx: Context) -> Event:
+    """Routes disputed findings back to the reviewer once, everything else to the supervisor."""
+    ledger = ctx.state[memory.LEDGER]
+    pending = ctx.state[memory.PENDING]
+    for finding_id in pending:
+        if ledger[finding_id]["validation"] is None:
+            skipped = Validation(finding_id=finding_id, verdict="inconclusive", evidence="Not checked by the validator.")
+            ledger = memory.record_validation(ledger, skipped)
+
+    disputed = [e for e in memory.entries(ledger) if e.finding.id in pending and e.validation.verdict in DISPUTED]
+    debate_round = ctx.state[memory.DEBATE_ROUND]
+    if disputed and debate_round < MAX_DEBATE_ROUNDS:
+        return Event(
+            route="REBUT",
+            output=_to_json(disputed),
+            state={memory.LEDGER: ledger, memory.DEBATE_ROUND: debate_round + 1},
+        )
+    return Event(route="DECIDE", output=_to_json(memory.entries(ledger)), state={memory.LEDGER: ledger})
+
+
+def assemble_review(node_input: SupervisorDecision, ctx: Context) -> Event:
+    review = build_review(node_input, ctx.state[memory.LEDGER])
+    return Event(
+        output=review.model_dump(),
+        state={memory.FINAL_REVIEW: review.model_dump()},
+        message=review.to_markdown(),
+    )
+
+
+root_agent = Workflow(
+    name="code_review",
+    description="Reviews code with a supervisor, a reviewer and a test-running validator.",
+    edges=[
+        ("START", prepare_review, planner, reviewer, queue_findings),
+        (queue_findings, {"VALIDATE": validator, "DECIDE": decider}),
+        (validator, check_validations),
+        (check_validations, {"REBUT": rebuttal, "DECIDE": decider}),
+        (rebuttal, queue_findings),
+        (decider, assemble_review),
+    ],
+)
