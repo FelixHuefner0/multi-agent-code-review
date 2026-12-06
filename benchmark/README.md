@@ -72,6 +72,21 @@ Use `combine_scores` to sum counts within a dataset before reporting precision, 
 .\.venv\Scripts\python.exe -m pytest -q tests/test_benchmark_scoring.py
 ```
 
+## Live development comparison
+
+Run the committed HumanEvalFix sample with a signed-in Codex CLI and the project's Docker test sandbox. Every call uses `gpt-6.1-terra` with `medium` reasoning. The single reviewer uses the project's reviewer prompt and code-context renderer. The workflow uses the existing ADK graph and runs its Validator checks in Docker. Each of the six code versions goes to both variants as a separate review request.
+
+From the repository root on Windows with Docker running in Ubuntu WSL, use these commands.
+
+```powershell
+wsl.exe -d Ubuntu --exec docker pull python:3.12-slim
+.\.venv\Scripts\python.exe -m benchmark.run_comparison --wsl-distribution Ubuntu
+```
+
+For Docker available directly on the host, run the same Python command with no WSL argument. To write the report to another path, set `--output`. The default is `benchmark/results/humanevalfix-terra61-medium.json`.
+
+The JSON records the Git revision, source and manifest versions, model settings, container image, raw findings, latency, and error status for each run. A successful empty review is an empty findings list. Timeout, invalid output, and runtime failure have separate statuses. Compare the variants on their common successful code versions and their common complete pairs. These development measurements use two concurrent requests.
+
 ## Open integration points
 
 The current workflow can still report an `inconclusive` finding omitted by the reviewer during rebuttal. Confirm the intended withdrawal behavior with the architecture owner before measuring the effect of rebuttal. Coordinate live model checks and token and latency measurements with the Validator and Observability owners. [Architecture and ownership](../docs/architecture.md)
