@@ -58,6 +58,20 @@ print(draw_humanevalfix_ids(rows, seed=42, count=3))
 '@ | .\.venv\Scripts\python.exe -
 ```
 
+## Offline scoring
+
+`score_findings` evaluates a variant against its reference findings. It matches by normalized repository-relative path, category, and a cause phrase in the finding title or explanation. `match_terms` lists alternative phrases for the known causes. The reference description serves as the phrase when aliases are absent. The comparison ignores case, extra whitespace, and Markdown backticks. Different wording can require additional annotated aliases.
+
+Each prediction and reference can match once. Identical predictions after normalization share one matching candidate even when their model IDs differ. A match is a true positive, an unmatched reference is a missed finding, and an unmatched prediction is a false positive relative to the supplied labels. Localization is a separate measure over matched references with a known line. It checks the exact inclusive line range. When assignments have the same number of matches, the scorer prefers correct line matches and then references with known lines.
+
+`score_pair` counts a pair as correct when the predicted findings cover every target in the faulty input and the corrected input reports none of those target causes. Pass only independently verified clean cases to `clean_false_positive_rate`. A corrected HumanEvalFix variant has a known fix for the target defect. Other findings on that variant may need separate adjudication.
+
+Use `combine_scores` to sum counts within a dataset before reporting precision, recall and F1. An undefined metric is `None`. Run the offline regression tests in the project virtual environment.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q tests/test_benchmark_scoring.py
+```
+
 ## Open integration points
 
 The current workflow can still report an `inconclusive` finding omitted by the reviewer during rebuttal. Confirm the intended withdrawal behavior with the architecture owner before measuring the effect of rebuttal. Coordinate live model checks and token and latency measurements with the Validator and Observability owners. [Architecture and ownership](../docs/architecture.md)

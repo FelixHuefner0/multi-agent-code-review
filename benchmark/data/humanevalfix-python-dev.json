@@ -20,7 +20,17 @@
           "line": 12,
           "category": "correctness",
           "description": "The half-integer branch rounds toward zero instead of away from zero. It uses floor for positive values and ceil for negative values.",
-          "end_line": 14
+          "end_line": 14,
+          "match_terms": [
+            "rounds toward zero",
+            "rounding toward zero",
+            "rounds towards zero",
+            "rounding towards zero",
+            "rounds ties toward zero",
+            "floor for positive",
+            "ceil for negative",
+            "swapped floor and ceil"
+          ]
         }
       ]
     },
@@ -57,7 +67,16 @@
           "file": "get_odd_collatz.py",
           "line": 10,
           "category": "correctness",
-          "description": "The odd Collatz step uses 2*n+1 instead of 3*n+1. At n=7 it yields 15 instead of 22 and the sequence can fail to terminate."
+          "description": "The odd Collatz step uses 2*n+1 instead of 3*n+1. At n=7 it yields 15 instead of 22 and the sequence can fail to terminate.",
+          "match_terms": [
+            "n*2 + 1",
+            "n * 2 + 1",
+            "2*n+1",
+            "2 * n + 1",
+            "doubles the odd value",
+            "doubles the odd term",
+            "multiplies by 2 instead of 3"
+          ]
         }
       ]
     },
@@ -94,7 +113,16 @@
           "file": "rounded_avg.py",
           "line": 7,
           "category": "correctness",
-          "description": "The inclusive interval has m-n+1 integers, but the divisor is m-n. If n equals m, the division also raises an error."
+          "description": "The inclusive interval has m-n+1 integers, but the divisor is m-n. If n equals m, the division also raises an error.",
+          "match_terms": [
+            "divides by m - n instead of m - n + 1",
+            "divides by m-n instead of m-n+1",
+            "divisor is m-n.",
+            "divisor omits the +1",
+            "denominator omits the +1",
+            "division by zero when n equals m",
+            "division by zero when n == m"
+          ]
         }
       ]
     },

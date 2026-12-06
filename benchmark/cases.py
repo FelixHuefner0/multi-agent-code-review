@@ -1,7 +1,7 @@
 from pathlib import Path
-from typing import Self
+from typing import Annotated, Self
 
-from pydantic import BaseModel, Field, TypeAdapter, model_validator
+from pydantic import BaseModel, Field, StringConstraints, TypeAdapter, model_validator
 
 from code_review.schemas import Category, ReviewRequest
 
@@ -10,6 +10,9 @@ class ReferenceFinding(BaseModel):
     file: str = Field(min_length=1)
     category: Category
     description: str = Field(min_length=1)
+    match_terms: list[Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]] = Field(
+        default_factory=list
+    )
     line: int | None = Field(default=None, ge=1)
     end_line: int | None = Field(default=None, ge=1)
 
