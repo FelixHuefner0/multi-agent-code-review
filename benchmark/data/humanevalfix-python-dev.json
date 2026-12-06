@@ -1,0 +1,114 @@
+[
+  {
+    "id": "humanevalfix-python-99",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/99",
+    "faulty": {
+      "request": {
+        "description": "Create a function that takes a value (string) representing a number\nand returns the closest integer to it. If the number is equidistant\nfrom two integers, round it away from zero.\nExamples\n>>> closest_integer(\"10\")\n10\n>>> closest_integer(\"15.3\")\n15\nNote:\nRounding away from zero means that if the given number is equidistant\nfrom two integers, the one you should return is the one that is the\nfarthest from zero. For example closest_integer(\"14.5\") should\nreturn 15 and closest_integer(\"-14.5\") should return -15.",
+        "files": [
+          {
+            "path": "closest_integer.py",
+            "content": "def closest_integer(value):\n    from math import floor, ceil\n\n    if value.count('.') == 1:\n        # remove trailing zeros\n        while (value[-1] == '0'):\n            value = value[:-1]\n\n    num = float(value)\n    if value[-2:] == '.5':\n        if num > 0:\n            res = floor(num)\n        else:\n            res = ceil(num)\n    elif len(value) > 0:\n        res = int(round(num))\n    else:\n        res = 0\n\n    return res\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "closest_integer.py",
+          "line": 12,
+          "category": "correctness",
+          "description": "The half-integer branch rounds toward zero instead of away from zero. It uses floor for positive values and ceil for negative values.",
+          "end_line": 14
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Create a function that takes a value (string) representing a number\nand returns the closest integer to it. If the number is equidistant\nfrom two integers, round it away from zero.\nExamples\n>>> closest_integer(\"10\")\n10\n>>> closest_integer(\"15.3\")\n15\nNote:\nRounding away from zero means that if the given number is equidistant\nfrom two integers, the one you should return is the one that is the\nfarthest from zero. For example closest_integer(\"14.5\") should\nreturn 15 and closest_integer(\"-14.5\") should return -15.",
+        "files": [
+          {
+            "path": "closest_integer.py",
+            "content": "def closest_integer(value):\n    from math import floor, ceil\n\n    if value.count('.') == 1:\n        # remove trailing zeros\n        while (value[-1] == '0'):\n            value = value[:-1]\n\n    num = float(value)\n    if value[-2:] == '.5':\n        if num > 0:\n            res = ceil(num)\n        else:\n            res = floor(num)\n    elif len(value) > 0:\n        res = int(round(num))\n    else:\n        res = 0\n\n    return res\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-123",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/123",
+    "faulty": {
+      "request": {
+        "description": "Given a positive integer n, return a sorted list that has the odd numbers in collatz sequence.\nThe Collatz conjecture is a conjecture in mathematics that concerns a sequence defined\nas follows: start with any positive integer n. Then each term is obtained from the\nprevious term as follows: if the previous term is even, the next term is one half of\nthe previous term. If the previous term is odd, the next term is 3 times the previous\nterm plus 1. The conjecture is that no matter what value of n, the sequence will always reach 1.\nNote:\n1. Collatz(1) is [1].\n2. returned list sorted in increasing order.\nFor example:\nget_odd_collatz(5) returns [1, 5] # The collatz sequence for 5 is [5, 16, 8, 4, 2, 1], so the odd numbers are only 1, and 5.",
+        "files": [
+          {
+            "path": "get_odd_collatz.py",
+            "content": "def get_odd_collatz(n):\n    if n%2==0:\n        odd_collatz = [] \n    else:\n        odd_collatz = [n]\n    while n > 1:\n        if n % 2 == 0:\n            n = n/2\n        else:\n            n = n*2 + 1\n            \n        if n%2 == 1:\n            odd_collatz.append(int(n))\n\n    return sorted(odd_collatz)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "get_odd_collatz.py",
+          "line": 10,
+          "category": "correctness",
+          "description": "The odd Collatz step uses 2*n+1 instead of 3*n+1. At n=7 it yields 15 instead of 22 and the sequence can fail to terminate."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a positive integer n, return a sorted list that has the odd numbers in collatz sequence.\nThe Collatz conjecture is a conjecture in mathematics that concerns a sequence defined\nas follows: start with any positive integer n. Then each term is obtained from the\nprevious term as follows: if the previous term is even, the next term is one half of\nthe previous term. If the previous term is odd, the next term is 3 times the previous\nterm plus 1. The conjecture is that no matter what value of n, the sequence will always reach 1.\nNote:\n1. Collatz(1) is [1].\n2. returned list sorted in increasing order.\nFor example:\nget_odd_collatz(5) returns [1, 5] # The collatz sequence for 5 is [5, 16, 8, 4, 2, 1], so the odd numbers are only 1, and 5.",
+        "files": [
+          {
+            "path": "get_odd_collatz.py",
+            "content": "def get_odd_collatz(n):\n    if n%2==0:\n        odd_collatz = [] \n    else:\n        odd_collatz = [n]\n    while n > 1:\n        if n % 2 == 0:\n            n = n/2\n        else:\n            n = n*3 + 1\n            \n        if n%2 == 1:\n            odd_collatz.append(int(n))\n\n    return sorted(odd_collatz)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-103",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/103",
+    "faulty": {
+      "request": {
+        "description": "You are given two positive integers n and m, and your task is to compute the\naverage of the integers from n through m (including n and m).\nRound the answer to the nearest integer and convert that to binary.\nIf n is greater than m, return -1.\nExample:\nrounded_avg(1, 5) => \"0b11\"\nrounded_avg(7, 5) => -1\nrounded_avg(10, 20) => \"0b1111\"\nrounded_avg(20, 33) => \"0b11010\"",
+        "files": [
+          {
+            "path": "rounded_avg.py",
+            "content": "def rounded_avg(n, m):\n    if m < n:\n        return -1\n    summation = 0\n    for i in range(n, m+1):\n        summation += i\n    return bin(round(summation/(m - n)))\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "rounded_avg.py",
+          "line": 7,
+          "category": "correctness",
+          "description": "The inclusive interval has m-n+1 integers, but the divisor is m-n. If n equals m, the division also raises an error."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "You are given two positive integers n and m, and your task is to compute the\naverage of the integers from n through m (including n and m).\nRound the answer to the nearest integer and convert that to binary.\nIf n is greater than m, return -1.\nExample:\nrounded_avg(1, 5) => \"0b11\"\nrounded_avg(7, 5) => -1\nrounded_avg(10, 20) => \"0b1111\"\nrounded_avg(20, 33) => \"0b11010\"",
+        "files": [
+          {
+            "path": "rounded_avg.py",
+            "content": "def rounded_avg(n, m):\n    if m < n:\n        return -1\n    summation = 0\n    for i in range(n, m+1):\n        summation += i\n    return bin(round(summation/(m - n + 1)))\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

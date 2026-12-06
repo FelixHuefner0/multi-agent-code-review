@@ -38,6 +38,26 @@ The baseline was recorded on 2026-12-06 in a standard `.venv` with CPython 3.12.
 .\.venv\Scripts\python.exe -m pip check
 ```
 
+## HumanEvalFix development sample
+
+[The initial sample](data/humanevalfix-python-dev.json) contains three pairs from the Python portion of HumanEvalFix. Each entry has a stable pair ID, a source revision, an upstream task ID and two variants. Each variant contains a `ReviewRequest` and its `expected_findings`. Send only the individual `request` to the reviewer and use its expected findings for scoring. The empty reference list for a corrected variant applies to the target defect. Evaluate any additional findings on their own evidence.
+
+The sample comes from the [pinned OctoPack JSONL](https://raw.githubusercontent.com/bigcode-project/octopack/e17a8f6470264286bc6a52eb8263582083bf3bf6/evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl). Its SHA-256 is `b1376d72be4bd016a62ad043d9de3846edb8d63edf1222da802a31330c14c3a7`. The draw used seed `42` and sorted eligible upstream IDs. It selected `Python/99`, `Python/123`, and `Python/103` in that order. The upstream assertions failed on each of the buggy versions and passed on each of the corrected versions. The [MIT notices](data/HUMANEVALFIX-LICENSE.txt) accompany the sample.
+
+To reproduce the draw, save the pinned JSONL as `humanevalpack.jsonl` and run the following from the repository root in PowerShell.
+
+```powershell
+@'
+import json
+from pathlib import Path
+
+from benchmark.humanevalfix import draw_humanevalfix_ids
+
+rows = [json.loads(line) for line in Path('humanevalpack.jsonl').read_text(encoding='utf-8').splitlines()]
+print(draw_humanevalfix_ids(rows, seed=42, count=3))
+'@ | .\.venv\Scripts\python.exe -
+```
+
 ## Open integration points
 
 The current workflow can still report an `inconclusive` finding omitted by the reviewer during rebuttal. Confirm the intended withdrawal behavior with the architecture owner before measuring the effect of rebuttal. Coordinate live model checks and token and latency measurements with the Validator and Observability owners. [Architecture and ownership](../docs/architecture.md)
