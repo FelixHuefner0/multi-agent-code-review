@@ -55,12 +55,17 @@ raise SystemExit(result.returncode)
 """
 
 
-async def run_single_reviewer(request: ReviewRequest, model: BaseLlm) -> FindingList:
+async def run_single_reviewer(
+    request: ReviewRequest,
+    model: BaseLlm,
+    *,
+    message: str = "Review the supplied change.",
+) -> FindingList:
     context = render_code_context(request, MAX_CONTEXT_CHARS)
     instruction = reviewer.instruction.replace("{" + CODE_CONTEXT + "}", context)
     review_request = LlmRequest(
         model=model.model,
-        contents=[types.Content(role="user", parts=[types.Part(text="Review the supplied change.")])],
+        contents=[types.Content(role="user", parts=[types.Part(text=message)])],
         config=types.GenerateContentConfig(system_instruction=instruction, response_schema=FindingList),
     )
     response_text = []

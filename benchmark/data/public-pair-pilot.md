@@ -19,3 +19,13 @@ With Docker on the host, omit `--wsl-distribution Ubuntu`. Each attempt uses a f
 - HumanEvalFix reuses the [first existing Python pair](humanevalfix-python-dev.json). [MIT notices](HUMANEVALFIX-LICENSE.txt)
 - CWEval uses the two published function bodies selected in the split manifest. Both versions use the public function name and a common task description. The excerpts omit implementation labels and the original docstring. The check measures the access mode requested for the file at the mocked filesystem interface. Actual permissions and their timing are outside this check's measurement. [Apache-2.0 license](cweval-LICENSE.txt)
 - SWR-Bench uses the function `_recreate_irreducible_unit` at both Astropy revisions listed in the split. Reported line numbers refer to the displayed excerpt. [Astropy BSD license](astropy-LICENSE.rst)
+
+## Review with and without test evidence
+
+The comparison command reruns the checks, then submits both versions of each pair to the single reviewer on `gpt-6.1-terra` with `medium` reasoning. Each review starts in a fresh Codex CLI session. The prompt, code, task and output schema are identical for the two reviews of each version. The evidence slot contains the check and its observed result in the test-informed review and is empty in the static review.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_evidence_comparison --wsl-distribution Ubuntu
+```
+
+The local JSON in `benchmark/results/` includes the checks, individual reviews and common complete pairs. Use `--output` with a fresh path for a repeat. Only compare pairs with four successful reviews. Match a finding to the known cause, and count a matching finding on the corrected version as a continued report of the target defect. Track ambiguous and additional findings separately. For CWEval the target is missing owner-only permissions at function return. A finding about permissions while the file is being written addresses a separate property.
