@@ -38,8 +38,11 @@ def load_development_pairs() -> list[CasePair]:
     return [by_id[entry["id"]] for entry in split]
 
 
-def collect_evidence(pairs: list[CasePair], execute: SandboxRunner) -> dict[str, dict]:
-    checks = CHECKS | HUMANEVAL_CHECKS | CWEVAL_CHECKS | SWR_CHECKS
+def collect_evidence(
+    pairs: list[CasePair], execute: SandboxRunner, *, checks: dict[str, tuple[str, str, str]] | None = None
+) -> dict[str, dict]:
+    if checks is None:
+        checks = CHECKS | HUMANEVAL_CHECKS | CWEVAL_CHECKS | SWR_CHECKS
     evidence = {}
     for pair in pairs:
         if pair.id in checks:

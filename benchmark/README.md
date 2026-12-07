@@ -2,6 +2,61 @@
 
 Part 3 starts from application revision `1279973`. The initial checks use the repository's existing reviewer prompts, workflow, and deterministic test suite.
 
+## Benchmark approach
+
+The benchmark measures whether the reviewer finds a documented defect and stops reporting that same defect after its correction. It also measures whether a reproducible test result changes those outcomes. The [fixed split](data/public-pair-splits.md) draws paired faulty and corrected versions from HumanEvalFix, CWEval and SWR-Bench. Both versions of a task stay in the same split. The development split has 15 pairs (30 versions), and the held-out split has 40 pairs (80 versions).
+
+Each version is reviewed independently in a fresh session. The static review receives the task and code. In the paired comparison, the same version also receives a review with the test result in a dedicated evidence slot. The reviewer prompt, task, code, model profile, output schema and context budget remain fixed between the two reviews. Reference findings and version labels stay in the evaluation data. [Development comparison](data/public-pair-pilot.md)
+
+A pair qualifies for the evidence comparison when the same vetted check fails twice on the faulty version and passes twice on the corrected version in isolated Docker runs. Unavailable, inconclusive and infrastructure-failed checks leave the pair in the static run. The initial held-out run reviewed CWEval statically. Separate supplements add evidence from isolated defensive checks. Report test coverage per source and keep the paired denominator identical across conditions and model profiles.
+
+Score whether a finding identifies the underlying reference defect. Count detected and missed targets on faulty versions and repeated targets on corrected versions. Record unclear matches separately. Additional findings require separate evidence and stay outside the target-level counts. Hide the model, variant and version labels during semantic matching.
+
+## Run the held-out comparison
+
+The held-out run uses Luna 5.6, Luna 6, Terra 6.1 and Sol 6.2 with `low` reasoning. It keeps the reviewer prompt, reference rubric and fixed split from development. The command needs the repository virtual environment, a signed-in Codex CLI and Docker. On Windows with Docker in Ubuntu WSL, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_holdout --wsl-distribution Ubuntu
+```
+
+With Docker available directly on the host, omit `--wsl-distribution Ubuntu`. The input snapshot, verified checks, per-pair checkpoints and raw reviews are local under `benchmark/results/public-pair-holdout/`. Use `--resume` to continue the same frozen run, add `--retry-errors` to repeat failed reviews, or use `--output-dir` with a fresh path for a separate run.
+
+Generate the local files for semantic matching with `python -m benchmark.score_holdout prepare`. For each review with findings, record the matching finding ID, `null` for an absent target, or `"?"` for an unclear match in the source's `*-judgments.json` file under the local `adjudication/` directory. Run `python -m benchmark.score_holdout score` to aggregate the judgments. The aggregate results and coverage are recorded in the [held-out report](data/public-pair-holdout-results.md).
+
+### CWEval test-evidence supplement
+
+The supplement audits the original test sources and uses two repeatable sandbox observations per version of each eligible pair. It reuses the saved static reviews and their semantic judgments from the held-out run. Additional Codex calls use the same four `low` profiles, code, tasks and reviewer prompt. It saves results in a separate local directory. [Upstream test audit](data/cweval-upstream-test-audit.md)
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_cweval_supplement --wsl-distribution Ubuntu
+.\.venv\Scripts\python.exe -m benchmark.score_cweval_supplement prepare
+```
+
+Record judgments for the new reviews in `benchmark/results/public-pair-holdout-cweval-supplement/adjudication/cweval-new-judgments.json`. Aggregate them with `python -m benchmark.score_cweval_supplement score`. The scorer verifies the static reviews against the original baseline and carries over their original judgments.
+
+After the nine-pair supplement is scored, extend it with the five remaining guard checks. This step preserves the static reviews, previous evidence reviews and their judgments. It adds ten evidence reviews per model.
+
+```powershell
+$prior = 'benchmark/results/public-pair-holdout-cweval-supplement'
+.\.venv\Scripts\python.exe -m benchmark.run_cweval_supplement --wsl-distribution Ubuntu --extend-from $prior
+.\.venv\Scripts\python.exe -m benchmark.score_cweval_supplement --extend-from $prior prepare
+```
+
+Record the additional judgments under `benchmark/results/public-pair-holdout-cweval-complete/adjudication/` and run the same scoring command with `score` in place of `prepare`. The output includes the combined metrics across all three datasets.
+
+### High-reasoning comparison
+
+The high-reasoning run reuses the saved low-reasoning inputs and evidence for all 40 pairs. The four model IDs, review prompt, task descriptions, code, output format and evidence observations stay the same. The command starts fresh reviews with `high` reasoning for both versions and both conditions. Use `--resume` to retain successful reviews and retry incomplete calls.
+
+```powershell
+$high = 'benchmark/results/public-pair-holdout-high'
+.\.venv\Scripts\python.exe -m benchmark.run_holdout_high
+.\.venv\Scripts\python.exe -m benchmark.score_holdout --run-dir $high prepare
+```
+
+After matching the new findings, use `score` in place of `prepare`. The per-call timeout is 240 seconds for the high-reasoning run. The raw output and judgments remain in the local results directory. [Comparison of low and high reasoning](data/public-pair-holdout-results.md)
+
 ## Run the baseline checks
 
 Use Python 3.12 and run the checks from the repository root. To create a virtual environment on Windows with Python 3.12 registered with the Python launcher, run `py -3.12 -m venv .venv`.
@@ -87,6 +142,19 @@ For Docker available directly on the host, run the same Python command with no W
 
 The JSON records the Git revision, source and manifest versions, model settings, container image, raw findings, latency, and error status for each run. A successful empty review is an empty findings list. Timeout, invalid output, and runtime failure have separate statuses. Compare the variants on their common successful code versions and their common complete pairs. These development measurements use two concurrent requests.
 
+## Rescore saved reviews
+
+Reference judgments compare a stored finding to a known defect in the faulty version of its pair. The judgment names the pair, reviewer variant, code version, finding index and ID, reference ID, verdict, and reason. A reference ID combines the pair ID and the 1-based position of the faulty reference, separated by a colon. The judgment file pins the SHA-256 of the raw report.
+
+Use `same_issue` when the finding identifies the reference cause, `different_issue` when it describes another cause, and `unclear` when the evidence is insufficient. A finding outside the references is reported as an additional finding. Its validity is a separate question. Each target and finding can match once. Confirmed judgments take precedence when several references compete for one finding. A repeated target on the corrected version is recorded separately.
+
+Run the offline replay against the saved Terra report and the local judgment file.
+
+```powershell
+$run = 'benchmark/results/humanevalfix-terra61-medium'
+.\.venv\Scripts\python.exe -m benchmark.adjudication --report "${run}.json" --manifest benchmark/data/humanevalfix-python-dev.json --judgments "${run}-adjudications.json" --output "${run}-rescored.json"
+```
+
 ## Open integration points
 
-The current workflow can still report an `inconclusive` finding omitted by the reviewer during rebuttal. Confirm the intended withdrawal behavior with the architecture owner before measuring the effect of rebuttal. Coordinate live model checks and token and latency measurements with the Validator and Observability owners. [Architecture and ownership](../docs/architecture.md)
+The held-out comparison measures the single reviewer. For workflow evaluation, agree on the validator evidence contract with Persons 1 and 2, including the status for an unavailable check and for a check failure. The current workflow can still report an `inconclusive` finding omitted during rebuttal. Confirm the intended withdrawal behavior with Person 1 before measuring the effect of rebuttal. Person 4 owns the live integration run. The benchmark owner supplies the fixed cases, comparison settings and scoring rubric and coordinates token and latency reporting with Person 4. [Architecture and ownership](../docs/architecture.md)

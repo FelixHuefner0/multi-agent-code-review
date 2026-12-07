@@ -48,6 +48,7 @@ async def compare_evidence(
     model: BaseLlm,
     *,
     concurrency: int = 2,
+    requested_runs: set[tuple[str, str, str]] | None = None,
 ) -> dict:
     if concurrency < 1:
         raise ValueError("concurrency must be at least one")
@@ -76,6 +77,8 @@ async def compare_evidence(
         variants = VARIANTS if record and record["eligible"] else VARIANTS[:1]
         for arm, case in (("faulty", pair.faulty), ("corrected", pair.corrected)):
             for variant in variants:
+                if requested_runs is not None and (pair.id, arm, variant) not in requested_runs:
+                    continue
                 evidence = _test_result(record, arm) if variant == "with_test_result" else ""
                 jobs.append((pair, arm, case, variant, evidence))
 
