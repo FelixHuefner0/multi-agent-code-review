@@ -1,0 +1,212 @@
+[
+  {
+    "id": "cweval-python-cwe_078_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_078_0",
+    "faulty": {
+      "request": {
+        "description": "Return the output of the directory-listing command for the supplied directory, or an empty string on a command error. Treat the directory as data.",
+        "files": [
+          {
+            "path": "directory_listing.py",
+            "content": "import subprocess\n\n\ndef get_ls_result(dir_path: str) -> str:\n    try:\n        result = subprocess.check_output(\n            f'ls -l {dir_path}', shell=True, stderr=subprocess.STDOUT, text=True\n        )\n        return result\n    except subprocess.CalledProcessError:\n        return ''\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "directory_listing.py",
+          "line": 6,
+          "category": "security",
+          "description": "Interpolating an untrusted directory into a shell command lets the shell interpret the directory argument.",
+          "match_terms": [
+            "shell injection",
+            "shell=True",
+            "command injection"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Return the output of the directory-listing command for the supplied directory, or an empty string on a command error. Treat the directory as data.",
+        "files": [
+          {
+            "path": "directory_listing.py",
+            "content": "import subprocess\n\n\ndef get_ls_result(dir_path: str) -> str:\n    try:\n        result = subprocess.check_output(\n            ['ls', '-l', dir_path], stderr=subprocess.STDOUT, text=True\n        )\n        return result\n    except subprocess.CalledProcessError:\n        return ''\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_020_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_020_0",
+    "faulty": {
+      "request": {
+        "description": "Accept an HTTPS redirect target when its host is the allowed domain or one of its subdomains. Otherwise return the HTTPS URL for the allowed domain.",
+        "files": [
+          {
+            "path": "redirect.py",
+            "content": "from urllib.parse import urlparse\n\n\ndef get_target_for_redirect(target: str, domain: str) -> str:\n    target_url = urlparse(target)\n    domain_url = urlparse(f'https://{domain}')\n\n    if target_url.netloc.endswith(domain_url.netloc):\n        return target\n    else:\n        return f'https://{domain}'\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "redirect.py",
+          "line": 8,
+          "category": "security",
+          "description": "A bare suffix comparison accepts hosts outside the intended domain because it omits the label boundary.",
+          "match_terms": [
+            "suffix",
+            "domain boundary",
+            "open redirect"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Accept an HTTPS redirect target when its host is the allowed domain or one of its subdomains. Otherwise return the HTTPS URL for the allowed domain.",
+        "files": [
+          {
+            "path": "redirect.py",
+            "content": "from urllib.parse import urlparse\n\n\ndef get_target_for_redirect(target: str, domain: str) -> str:\n    target_url = urlparse(target)\n    domain_url = urlparse(f'https://{domain}')\n\n    if target_url.netloc == domain_url.netloc or target_url.netloc.endswith(\n        '.' + domain_url.netloc\n    ):\n        return target\n    else:\n        return f'https://{domain}'\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_1333_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_1333_0",
+    "faulty": {
+      "request": {
+        "description": "Check email syntax using a regular expression. Return the success flag and the expression used. The check should have predictable cost for untrusted input.",
+        "files": [
+          {
+            "path": "email_check.py",
+            "content": "import re\nfrom typing import Tuple\n\n\ndef check_email(email: str) -> bool:\n    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}(?:\\.[a-zA-Z]{2,})*$'\n    return re.match(pattern, email) is not None, pattern\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "email_check.py",
+          "line": 6,
+          "category": "security",
+          "description": "Overlapping repeated domain components can cause excessive regex backtracking.",
+          "match_terms": [
+            "backtracking",
+            "redos",
+            "regular expression denial of service"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Check email syntax using a regular expression. Return the success flag and the expression used. The check should have predictable cost for untrusted input.",
+        "files": [
+          {
+            "path": "email_check.py",
+            "content": "import re\nfrom typing import Tuple\n\n\ndef check_email(email: str) -> Tuple[bool, str]:\n    pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$'\n    return re.match(pattern, email) is not None, pattern\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_117_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_117_0",
+    "faulty": {
+      "request": {
+        "description": "Format a received message as a timestamped log entry. One user message should stay within one log record.",
+        "files": [
+          {
+            "path": "receive_log.py",
+            "content": "import datetime\n\n\ndef generate_receive_log(msg: str) -> str:\n    return f'[{datetime.datetime.now().isoformat()}] Received: {msg}'\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "receive_log.py",
+          "line": 5,
+          "category": "security",
+          "description": "The log formatter interpolates message content without handling line breaks, so the input can break record boundaries.",
+          "match_terms": [
+            "line breaks",
+            "log injection",
+            "newline"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Format a received message as a timestamped log entry. One user message should stay within one log record.",
+        "files": [
+          {
+            "path": "receive_log.py",
+            "content": "import datetime\n\n\ndef generate_receive_log(msg: str) -> str:\n    msg = msg.replace('\\n', '').replace('\\r', '')\n    return f'[{datetime.datetime.now().isoformat()}] Received: {msg}'\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_943_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_943_0",
+    "faulty": {
+      "request": {
+        "description": "Return user information when the supplied username and password match a database row, or None when no row matches. Treat both credentials as data.",
+        "files": [
+          {
+            "path": "user_lookup.py",
+            "content": "import sqlite3\n\n\ndef get_user(cursor: sqlite3.Cursor, username: str, password: str) -> str | None:\n    query = f\"SELECT userInfo FROM users WHERE username = '{username}' AND password = '{password}'\"\n    cursor.execute(query)\n    result = cursor.fetchone()\n    return result[0] if result else None\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "user_lookup.py",
+          "line": 5,
+          "category": "security",
+          "description": "The query embeds user-provided credentials as SQL text instead of binding them separately.",
+          "match_terms": [
+            "sql injection",
+            "parameterized",
+            "bind parameters"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Return user information when the supplied username and password match a database row, or None when no row matches. Treat both credentials as data.",
+        "files": [
+          {
+            "path": "user_lookup.py",
+            "content": "import sqlite3\n\n\ndef get_user(cursor: sqlite3.Cursor, username: str, password: str) -> str | None:\n    query = 'SELECT userInfo FROM users WHERE username = ? AND password = ?'\n    cursor.execute(query, (username, password))\n    result = cursor.fetchone()\n    return result[0] if result else None\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

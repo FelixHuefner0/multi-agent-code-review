@@ -33,7 +33,9 @@ VARIANTS = ("static", "with_test_result")
 def _test_result(record: dict, arm: str) -> str:
     result = record["versions"][arm]["attempts"][0]["status"]
     description = record["property"]
-    if record["test_id"] == "file-permissions":
+    if record.get("scope"):
+        description += f" ({record['scope']})"
+    elif record["test_id"] == "file-permissions":
         description += " (mocked filesystem calls)"
     elif record["test_id"] == "unit-reconstruction":
         description += " (stub registry)"

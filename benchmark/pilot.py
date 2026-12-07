@@ -38,8 +38,8 @@ def _observe(execute: SandboxRunner, files: list[SourceFile], script: str) -> di
     return {"status": "execution_error", "exit_code": result.exit_code, "observation": observation}
 
 
-def check_pair(pair: CasePair, execute: SandboxRunner) -> dict:
-    test_id, property_checked, script = CHECKS[pair.id]
+def check_pair(pair: CasePair, execute: SandboxRunner, *, check: tuple[str, str, str] | None = None) -> dict:
+    test_id, property_checked, script = check if check is not None else CHECKS[pair.id]
     versions = {}
     for name, version in (("faulty", pair.faulty), ("corrected", pair.corrected)):
         attempts = [_observe(execute, version.request.files, script) for _ in range(2)]
