@@ -12,7 +12,7 @@ from google.adk import Agent
 
 from .. import memory
 from ..config import generation_config, get_model
-from ..tools.validation_tools import mark_not_testable, run_test
+from ..tools.validation_tools import mark_not_testable, run_test, static_analysis
 
 validator = Agent(
     name="validator",
@@ -33,7 +33,7 @@ When all findings are checked, reply with one line per finding: id and verdict.
 Code under review (line numbers are not part of the files):
 {{{memory.CODE_CONTEXT}}}
 """,
-    tools=[run_test, mark_not_testable],
+    tools=[run_test, mark_not_testable, static_analysis],
     include_contents="none",
     generate_content_config=generation_config(),
 )
