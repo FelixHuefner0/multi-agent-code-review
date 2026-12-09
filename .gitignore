@@ -153,6 +153,7 @@ activemq-data/
 .env
 .envrc
 .venv
+code_review/.adk
 env/
 venv/
 ENV/

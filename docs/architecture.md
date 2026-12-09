@@ -29,7 +29,7 @@ supervisor_decider → assemble_review → CodeReview
 | `supervisor_planner` | LLM | Writes a short plan: what the change does, riskiest places, relevant lenses |
 | `reviewer` | LLM, `output_schema=FindingList` | Reports candidate findings (correctness, security, design) |
 | `queue_findings` | function | Adds findings to the ledger, sends them to the validator |
-| `validator` | LLM + tools | Writes one test per finding; the tool runs it in Docker and records the verdict |
+| `validator` | LLM + tools | Writes one test per finding; the tool runs it in Docker and records the verdict. Untestable findings get the ruff issues at their line as evidence |
 | `check_validations` | function | Disputed findings (refuted/inconclusive) go back to the reviewer once |
 | `reviewer_rebuttal` | LLM, `output_schema=FindingList` | Withdraws a disputed finding or restates it more precisely |
 | `supervisor_decider` | LLM, `output_schema=SupervisorDecision` | Decides on untestable findings, writes summary and recommendation |
@@ -50,6 +50,7 @@ after the rebuttal. The supervisor only decides about `not_testable` and
 |---|---|---|
 | Role-based agents with a supervisor that does not review itself | Mirrors a review team; the supervisor keeps the agents on task and makes the final call | CodeAgent [1], VulTrial [2] |
 | Findings are verified by **executing tests**, verdict comes from the test result, not from the LLM | LLM reviewers often reject correct code; test-based checks have far fewer false positives | [3], [4] |
+| Evidence for untestable findings comes from **static analysis** (ruff with bandit rules), attached by the tool, not written by the LLM | Gives the supervisor a concrete basis for `keep_unverified`. In a real run the model copied a rule code from the prompt instead of the tool result, so the tool records it itself. Static analysis has false positives, so it never sets a verdict | Own observation, Session trace |
 | Validator is told to try to **refute** findings | Adversarial, stage-gated review raises precision | Refute-or-Promote [5] |
 | **At most one** rebuttal round | Multi-agent debate rarely beats self-consistency at equal cost and drifts over many rounds | [6], [7] |
 | **Context isolation**: agents exchange only structured objects via state, `include_contents="none"` | Prevents one persuasive agent from swaying the others; keeps prompts small | [5] |
@@ -62,7 +63,7 @@ after the rebuttal. The supervisor only decides about `not_testable` and
 | Requirement | Where |
 |---|---|
 | ≥ 3 agents with own roles, prompts, tool boundaries | `agents/supervisor.py`, `agents/reviewer.py`, `agents/validator.py`; only the validator may run code |
-| ≥ 3 tools | (1) `run_test` sandbox, (2) `mark_not_testable`, (3) long-term memory search *(P2, open)*; static analysis (ruff/bandit) as an optional fourth *(P2)* |
+| ≥ 3 tools | (1) `run_test` sandbox, (2) `mark_not_testable`, (3) `static_analysis` (ruff with bandit, bugbear and pyflakes rules); long-term memory search as a fourth *(P2, open)* |
 | Structured outputs on a critical tool | `run_test(check: BugCheck)` takes a Pydantic model; reviewer/decider use `output_schema` |
 | Short-term memory | `memory.py`: fixed state keys, findings ledger with a reducer, context budget for the code |
 | Long-term memory | *(P2, open)* Postgres `DatabaseSessionService` + vector store of past findings and user preferences |
@@ -81,7 +82,7 @@ after the rebuttal. The supervisor only decides about `not_testable` and
 | Person | Owns | Next steps |
 |---|---|---|
 | 1 – Architecture | `agent.py`, `config.py`, `schemas.py`, `memory.py`, `runner.py`, supervisor | Keep the graph and contracts stable; review integration PRs |
-| 2 – Tools & Memory | `tools/`, validator, guardrails | Long-term memory (Postgres + vector store), prompt-injection guardrails for reviewed code, optional static-analysis tool |
+| 2 – Tools & Memory | `tools/`, validator, guardrails | Long-term memory (Postgres + vector store), prompt-injection guardrails for reviewed code. Done: static-analysis tool. Re-evaluate `static_analysis` once memory search exists (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value |
 | 3 – Evaluation | reviewer, `benchmark/` | Dataset loaders, baselines, metrics (see §7) |
 | 4 – Observability | `observability/`, Docker, integration tests | Langfuse tracing, token/latency reports, Dockerfile + compose, `pytest -m llm` tests |
 

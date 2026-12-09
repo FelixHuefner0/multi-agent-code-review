@@ -1,3 +1,5 @@
+pydantic
+protobuf
 google-adk[extensions,eval]>=2.15.0
 litellm>=1.96.0
 python-dotenv>=1.0.0

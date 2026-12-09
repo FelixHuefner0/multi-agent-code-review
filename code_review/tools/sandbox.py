@@ -34,8 +34,10 @@ class SandboxResult(BaseModel):
 def _command(workdir: Path) -> list[str]:
     if os.getenv("SANDBOX", "docker") == "local":
         return [sys.executable, TEST_FILE]
+    # --quiet: if the image is not there yet, the pull progress would end up in the test
+    # output and with it in the evidence, pushing out the actual test result.
     return [
-        "docker", "run", "--rm", "--network", "none", "--memory", "512m", "--cpus", "1",
+        "docker", "run", "--rm", "--quiet", "--network", "none", "--memory", "512m", "--cpus", "1",
         "-e", "PYTHONDONTWRITEBYTECODE=1", "-v", f"{workdir}:/work:ro", "-w", "/work",
         DOCKER_IMAGE, "timeout", str(TIMEOUT_SECONDS), "python", TEST_FILE,
     ]
