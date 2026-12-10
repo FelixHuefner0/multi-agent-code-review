@@ -23,7 +23,7 @@ def finding(finding_id: str, title: str) -> dict:
 
 
 def check(finding_id: str, test_code: str):
-    return tool_call("run_test", check={"finding_id": finding_id, "test_code": test_code})
+    return tool_call("run_test", finding_id=finding_id, test_code=test_code)
 
 
 @pytest.fixture

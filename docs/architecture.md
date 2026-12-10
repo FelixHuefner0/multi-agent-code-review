@@ -44,6 +44,13 @@ reported; a finding a test contradicts (`refuted`) is never reported, even
 after the rebuttal. The supervisor only decides about `not_testable` and
 `inconclusive` findings.
 
+How a test run becomes a verdict (`classify` in `tools/validation_tools.py`):
+a passing test means `refuted`; an `AssertionError`, or an exception whose
+traceback runs through a reviewed file, means `confirmed`. An exception raised
+only in the test script (e.g. a broken setup) means the test is broken, so the
+verdict is `inconclusive`, as for syntax/import errors and timeouts. A test
+verdict cannot be replaced by `mark_not_testable`.
+
 ## 3. Design decisions and their basis
 
 | Decision | Why | Source |
@@ -64,7 +71,7 @@ after the rebuttal. The supervisor only decides about `not_testable` and
 |---|---|
 | ≥ 3 agents with own roles, prompts, tool boundaries | `agents/supervisor.py`, `agents/reviewer.py`, `agents/validator.py`; only the validator may run code |
 | ≥ 3 tools | (1) `run_test` sandbox, (2) `mark_not_testable`, (3) `static_analysis` (ruff with bandit, bugbear and pyflakes rules); long-term memory search as a fourth *(P2, open)* |
-| Structured outputs on a critical tool | `run_test(check: BugCheck)` takes a Pydantic model; reviewer/decider use `output_schema` |
+| Structured outputs on a critical tool | `run_test(finding_id: str, test_code: str)` has a typed JSON schema from its signature, and its result is stored as a Pydantic `Validation`; reviewer/decider use `output_schema`. A nested Pydantic argument (`BugCheck`) was dropped: qwen3 then left out a closing brace and Ollama discarded the whole tool call |
 | Short-term memory | `memory.py`: fixed state keys, findings ledger with a reducer, context budget for the code |
 | Long-term memory | *(P2, open)* Postgres `DatabaseSessionService` + vector store of past findings and user preferences |
 | Tracing (OpenTelemetry, tokens, latency) | *(P4, open)* Langfuse via OpenTelemetry instrumentation of ADK |
@@ -75,14 +82,16 @@ after the rebuttal. The supervisor only decides about `not_testable` and
   `Validation` (validator), `SupervisorDecision`, `CodeReview` (output).
 - `memory.py`: state keys. Agents read state only through `{key}` placeholders.
 - `runner.review(request) -> CodeReview`: the single entry point for benchmark and tests.
-- `config.get_model(role)`: the only place that creates models.
+- `config.get_model(role, reasoning_effort=None)`: the only place that creates models.
+  The validator passes `reasoning_effort="none"`: with thinking on, qwen3 often put its
+  tool calls only into the thought part, so no tool ran (`MODEL_RETURNED_NO_CONTENT`).
 
 ## 6. Ownership
 
 | Person | Owns | Next steps |
 |---|---|---|
 | 1 – Architecture | `agent.py`, `config.py`, `schemas.py`, `memory.py`, `runner.py`, supervisor | Keep the graph and contracts stable; review integration PRs |
-| 2 – Tools & Memory | `tools/`, validator, guardrails | Long-term memory (Postgres + vector store), prompt-injection guardrails for reviewed code. Done: static-analysis tool. Re-evaluate `static_analysis` once memory search exists (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value |
+| 2 – Tools & Memory | `tools/`, validator, guardrails | Long-term memory (Postgres + vector store), prompt-injection guardrails for reviewed code. Done: static-analysis tool. Re-evaluate `static_analysis` once memory search exists (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value. Open gap: `classify` does not check that a failing test shows the *claimed* bug (a test can fail because of another bug, or crash at another line). Measure first with the line-level localisation metric; if it is frequent, compare the crash line in the reviewed file with `finding.line` (± `LINE_TOLERANCE`) and return `inconclusive` on a mismatch |
 | 3 – Evaluation | reviewer, `benchmark/` | Dataset loaders, baselines, metrics (see §7) |
 | 4 – Observability | `observability/`, Docker, integration tests | Langfuse tracing, token/latency reports, Dockerfile + compose, `pytest -m llm` tests |
 
