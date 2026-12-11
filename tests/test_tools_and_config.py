@@ -1,5 +1,7 @@
 """Validator tools and model configuration (no LLM, no Docker)."""
 
+from pathlib import Path
+
 import pytest
 
 from code_review import config
@@ -49,6 +51,25 @@ def test_sandbox_rejects_paths_outside_workdir(monkeypatch):
     monkeypatch.setenv("SANDBOX", "local")
     with pytest.raises(ValueError):
         sandbox.run_python([SourceFile(path="../evil.py", content="")], "")
+
+
+def test_docker_command_is_hardened(monkeypatch):
+    # Behaviour with a real container: tests/test_sandbox_docker.py (pytest -m docker).
+    monkeypatch.setenv("SANDBOX", "docker")
+    command = sandbox._command(Path("/x"))
+    flags = command[: command.index(sandbox.DOCKER_IMAGE)]    # docker run options only
+
+    def value(flag: str) -> str:
+        return flags[flags.index(flag) + 1]
+
+    assert value("--network") == "none"
+    assert value("--user") == "65534:65534"
+    assert value("--cap-drop") == "ALL"
+    assert value("--security-opt") == "no-new-privileges"
+    assert value("--pids-limit") == "64"
+    assert value("--tmpfs").startswith("/tmp:")
+    assert "--read-only" in flags
+    assert value("-v").endswith(":/work:ro")
 
 
 def test_role_specific_model_overrides_global(monkeypatch):

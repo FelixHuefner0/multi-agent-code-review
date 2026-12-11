@@ -29,7 +29,7 @@ supervisor_decider → assemble_review → CodeReview
 | `supervisor_planner` | LLM | Writes a short plan: what the change does, riskiest places, relevant lenses |
 | `reviewer` | LLM, `output_schema=FindingList` | Reports candidate findings (correctness, security, design) |
 | `queue_findings` | function | Adds findings to the ledger, sends them to the validator |
-| `validator` | LLM + tools | Writes one test per finding; the tool runs it in Docker and records the verdict. Untestable findings get the ruff issues at their line as evidence |
+| `validator` | LLM + tools | Writes one test per finding; the tool runs it in Docker and records the verdict. The container has no network, a read-only filesystem, no capabilities, a process limit and a non-root user, because the model does write attack code (session `6df7003d`: `'; rm -rf /` sent through the shell injection under review). Untestable findings get the ruff issues at their line as evidence |
 | `check_validations` | function | Disputed findings (refuted/inconclusive) go back to the reviewer once |
 | `reviewer_rebuttal` | LLM, `output_schema=FindingList` | Withdraws a disputed finding or restates it more precisely |
 | `supervisor_decider` | LLM, `output_schema=SupervisorDecision` | Decides on untestable findings, writes summary and recommendation |
