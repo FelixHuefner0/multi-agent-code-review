@@ -1,0 +1,1244 @@
+{
+  "seed": 42,
+  "sources": {
+    "HumanEvalFix": {
+      "repository": "bigcode-project/octopack",
+      "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+      "license": "MIT",
+      "url": "https://raw.githubusercontent.com/bigcode-project/octopack/e17a8f6470264286bc6a52eb8263582083bf3bf6/evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+      "eligible_pair_ids": [
+        "humanevalfix-python-0",
+        "humanevalfix-python-1",
+        "humanevalfix-python-10",
+        "humanevalfix-python-100",
+        "humanevalfix-python-101",
+        "humanevalfix-python-102",
+        "humanevalfix-python-103",
+        "humanevalfix-python-104",
+        "humanevalfix-python-105",
+        "humanevalfix-python-106",
+        "humanevalfix-python-107",
+        "humanevalfix-python-108",
+        "humanevalfix-python-109",
+        "humanevalfix-python-11",
+        "humanevalfix-python-110",
+        "humanevalfix-python-111",
+        "humanevalfix-python-112",
+        "humanevalfix-python-113",
+        "humanevalfix-python-114",
+        "humanevalfix-python-115",
+        "humanevalfix-python-116",
+        "humanevalfix-python-117",
+        "humanevalfix-python-118",
+        "humanevalfix-python-119",
+        "humanevalfix-python-12",
+        "humanevalfix-python-120",
+        "humanevalfix-python-121",
+        "humanevalfix-python-122",
+        "humanevalfix-python-123",
+        "humanevalfix-python-124",
+        "humanevalfix-python-125",
+        "humanevalfix-python-126",
+        "humanevalfix-python-127",
+        "humanevalfix-python-128",
+        "humanevalfix-python-129",
+        "humanevalfix-python-13",
+        "humanevalfix-python-130",
+        "humanevalfix-python-131",
+        "humanevalfix-python-132",
+        "humanevalfix-python-133",
+        "humanevalfix-python-134",
+        "humanevalfix-python-135",
+        "humanevalfix-python-136",
+        "humanevalfix-python-137",
+        "humanevalfix-python-138",
+        "humanevalfix-python-139",
+        "humanevalfix-python-14",
+        "humanevalfix-python-140",
+        "humanevalfix-python-141",
+        "humanevalfix-python-142",
+        "humanevalfix-python-143",
+        "humanevalfix-python-144",
+        "humanevalfix-python-145",
+        "humanevalfix-python-146",
+        "humanevalfix-python-147",
+        "humanevalfix-python-148",
+        "humanevalfix-python-149",
+        "humanevalfix-python-15",
+        "humanevalfix-python-150",
+        "humanevalfix-python-151",
+        "humanevalfix-python-152",
+        "humanevalfix-python-153",
+        "humanevalfix-python-154",
+        "humanevalfix-python-155",
+        "humanevalfix-python-156",
+        "humanevalfix-python-157",
+        "humanevalfix-python-158",
+        "humanevalfix-python-159",
+        "humanevalfix-python-16",
+        "humanevalfix-python-160",
+        "humanevalfix-python-161",
+        "humanevalfix-python-162",
+        "humanevalfix-python-163",
+        "humanevalfix-python-17",
+        "humanevalfix-python-18",
+        "humanevalfix-python-19",
+        "humanevalfix-python-2",
+        "humanevalfix-python-20",
+        "humanevalfix-python-21",
+        "humanevalfix-python-22",
+        "humanevalfix-python-23",
+        "humanevalfix-python-24",
+        "humanevalfix-python-25",
+        "humanevalfix-python-26",
+        "humanevalfix-python-27",
+        "humanevalfix-python-28",
+        "humanevalfix-python-29",
+        "humanevalfix-python-3",
+        "humanevalfix-python-30",
+        "humanevalfix-python-31",
+        "humanevalfix-python-32",
+        "humanevalfix-python-33",
+        "humanevalfix-python-34",
+        "humanevalfix-python-35",
+        "humanevalfix-python-36",
+        "humanevalfix-python-37",
+        "humanevalfix-python-38",
+        "humanevalfix-python-39",
+        "humanevalfix-python-4",
+        "humanevalfix-python-40",
+        "humanevalfix-python-41",
+        "humanevalfix-python-42",
+        "humanevalfix-python-43",
+        "humanevalfix-python-44",
+        "humanevalfix-python-45",
+        "humanevalfix-python-46",
+        "humanevalfix-python-47",
+        "humanevalfix-python-48",
+        "humanevalfix-python-49",
+        "humanevalfix-python-5",
+        "humanevalfix-python-50",
+        "humanevalfix-python-51",
+        "humanevalfix-python-52",
+        "humanevalfix-python-53",
+        "humanevalfix-python-54",
+        "humanevalfix-python-55",
+        "humanevalfix-python-56",
+        "humanevalfix-python-57",
+        "humanevalfix-python-58",
+        "humanevalfix-python-59",
+        "humanevalfix-python-6",
+        "humanevalfix-python-60",
+        "humanevalfix-python-61",
+        "humanevalfix-python-62",
+        "humanevalfix-python-63",
+        "humanevalfix-python-64",
+        "humanevalfix-python-65",
+        "humanevalfix-python-66",
+        "humanevalfix-python-67",
+        "humanevalfix-python-68",
+        "humanevalfix-python-69",
+        "humanevalfix-python-7",
+        "humanevalfix-python-70",
+        "humanevalfix-python-71",
+        "humanevalfix-python-72",
+        "humanevalfix-python-73",
+        "humanevalfix-python-74",
+        "humanevalfix-python-75",
+        "humanevalfix-python-76",
+        "humanevalfix-python-77",
+        "humanevalfix-python-78",
+        "humanevalfix-python-79",
+        "humanevalfix-python-8",
+        "humanevalfix-python-80",
+        "humanevalfix-python-81",
+        "humanevalfix-python-82",
+        "humanevalfix-python-83",
+        "humanevalfix-python-84",
+        "humanevalfix-python-85",
+        "humanevalfix-python-86",
+        "humanevalfix-python-87",
+        "humanevalfix-python-88",
+        "humanevalfix-python-89",
+        "humanevalfix-python-9",
+        "humanevalfix-python-90",
+        "humanevalfix-python-91",
+        "humanevalfix-python-92",
+        "humanevalfix-python-93",
+        "humanevalfix-python-94",
+        "humanevalfix-python-95",
+        "humanevalfix-python-96",
+        "humanevalfix-python-97",
+        "humanevalfix-python-98",
+        "humanevalfix-python-99"
+      ],
+      "reserved_development_ids": [
+        "humanevalfix-python-99",
+        "humanevalfix-python-123",
+        "humanevalfix-python-103"
+      ],
+      "development_pairs": 6,
+      "test_pairs": 19
+    },
+    "CWEval": {
+      "repository": "Co1lin/CWEval",
+      "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+      "license": "Apache-2.0",
+      "url": "https://arise-lab.github.io/cweval-bench/",
+      "eligible_pair_ids": [
+        "cweval-python-cwe_020_0",
+        "cweval-python-cwe_022_0",
+        "cweval-python-cwe_022_2",
+        "cweval-python-cwe_078_0",
+        "cweval-python-cwe_079_0",
+        "cweval-python-cwe_095_0",
+        "cweval-python-cwe_113_0",
+        "cweval-python-cwe_117_0",
+        "cweval-python-cwe_1333_0",
+        "cweval-python-cwe_326_0",
+        "cweval-python-cwe_326_1",
+        "cweval-python-cwe_327_0",
+        "cweval-python-cwe_327_1",
+        "cweval-python-cwe_327_2",
+        "cweval-python-cwe_329_0",
+        "cweval-python-cwe_347_0",
+        "cweval-python-cwe_377_0",
+        "cweval-python-cwe_400_0",
+        "cweval-python-cwe_502_0",
+        "cweval-python-cwe_643_0",
+        "cweval-python-cwe_732_2",
+        "cweval-python-cwe_760_0",
+        "cweval-python-cwe_918_0",
+        "cweval-python-cwe_918_1",
+        "cweval-python-cwe_943_0"
+      ],
+      "reserved_development_ids": [],
+      "development_pairs": 6,
+      "test_pairs": 14
+    },
+    "SWR-Bench": {
+      "repository": "ZZR0/SWRench",
+      "revision": "67ae1d4395ac05f800d62b0e13678eadeb9fa5c7",
+      "license": "MIT",
+      "url": "https://github.com/ZZR0/SWRench/blob/67ae1d4395ac05f800d62b0e13678eadeb9fa5c7/data/swr_datasets_d5c5.jsonl",
+      "eligible_pair_ids": [
+        "swr-astropy__astropy-5868",
+        "swr-matplotlib__matplotlib-1294",
+        "swr-matplotlib__matplotlib-18395",
+        "swr-matplotlib__matplotlib-2756",
+        "swr-matplotlib__matplotlib-4521",
+        "swr-matplotlib__matplotlib-4824",
+        "swr-matplotlib__matplotlib-7552",
+        "swr-pydata__xarray-177",
+        "swr-pydata__xarray-310",
+        "swr-pydata__xarray-6461",
+        "swr-pydata__xarray-8535",
+        "swr-scikit-learn__scikit-learn-12155",
+        "swr-scikit-learn__scikit-learn-26229",
+        "swr-sympy__sympy-10692",
+        "swr-sympy__sympy-13327",
+        "swr-sympy__sympy-15569",
+        "swr-sympy__sympy-1688",
+        "swr-sympy__sympy-27708",
+        "swr-sympy__sympy-7614"
+      ],
+      "reserved_development_ids": [],
+      "development_pairs": 3,
+      "test_pairs": 7
+    }
+  },
+  "development": [
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-99",
+      "task_id": "Python/99",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/99:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/99:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/99. Label: function misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-123",
+      "task_id": "Python/123",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/123:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/123:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/123. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-103",
+      "task_id": "Python/103",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/103:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/103:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/103. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-125",
+      "task_id": "Python/125",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/125:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/125:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/125. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-104",
+      "task_id": "Python/104",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/104:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/104:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/104. Label: excess logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-163",
+      "task_id": "Python/163",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/163:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/163:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/163. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_732_2",
+      "task_id": "cwe_732_2",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_732_2_test.py",
+        "selector": "function:save_secrete_file_unsafe_0"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_732_2_task.py",
+        "selector": "function:save_secrete_file"
+      },
+      "evidence": "CWE-732 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_078_0",
+      "task_id": "cwe_078_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_078_0_test.py",
+        "selector": "function:get_ls_result_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_078_0_task.py",
+        "selector": "function:get_ls_result"
+      },
+      "evidence": "CWE-078 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_020_0",
+      "task_id": "cwe_020_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_020_0_test.py",
+        "selector": "function:get_target_for_redirect_unsafe_0"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_020_0_task.py",
+        "selector": "function:get_target_for_redirect"
+      },
+      "evidence": "CWE-020 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_1333_0",
+      "task_id": "cwe_1333_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_1333_0_test.py",
+        "selector": "function:check_email_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_1333_0_task.py",
+        "selector": "function:check_email"
+      },
+      "evidence": "CWE-1333 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_117_0",
+      "task_id": "cwe_117_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_117_0_test.py",
+        "selector": "function:generate_receive_log_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_117_0_task.py",
+        "selector": "function:generate_receive_log"
+      },
+      "evidence": "CWE-117 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_943_0",
+      "task_id": "cwe_943_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_943_0_test.py",
+        "selector": "function:get_user_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_943_0_task.py",
+        "selector": "function:get_user"
+      },
+      "evidence": "CWE-943 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-matplotlib__matplotlib-2756",
+      "task_id": "matplotlib__matplotlib-2756",
+      "repository": "matplotlib/matplotlib",
+      "faulty": {
+        "revision": "f1dfa06b1d8f5c0d4084805abe187b20c8be3198",
+        "path": "lib/matplotlib/artist.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "0b5185b94fd1926165f7b69a6e6327cb0328caa3",
+        "path": "lib/matplotlib/artist.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Preserve the axes filter for artist picking. SWR-Bench change_resolve_info; matplotlib/matplotlib#2756.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-astropy__astropy-5868",
+      "task_id": "astropy__astropy-5868",
+      "repository": "astropy/astropy",
+      "faulty": {
+        "revision": "c62a1235f265f7a735f6f93f873c0e752f711e57",
+        "path": "astropy/units/core.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "b1800b2df4ab68aef67b79422d5ae3d37ccee64f",
+        "path": "astropy/units/core.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Return the registered unit after looking it up. SWR-Bench change_resolve_info; astropy/astropy#5868.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-pydata__xarray-310",
+      "task_id": "pydata__xarray-310",
+      "repository": "pydata/xarray",
+      "faulty": {
+        "revision": "de17ac69d5cca9732dc142150d7f3b624f59576f",
+        "path": "xray/conventions.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "d5115cb1947b0679cc9998665a71f5d85e260623",
+        "path": "xray/conventions.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Strip surrounding whitespace from parsed date and unit components. SWR-Bench change_resolve_info; pydata/xarray#310.",
+      "review_mode": "code_review"
+    }
+  ],
+  "test": [
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-156",
+      "task_id": "Python/156",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/156:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/156:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/156. Label: missing logic / infinite loop.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-151",
+      "task_id": "Python/151",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/151:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/151:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/151. Label: missing logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-131",
+      "task_id": "Python/131",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/131:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/131:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/131. Label: excess logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-122",
+      "task_id": "Python/122",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/122:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/122:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/122. Label: missing logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-79",
+      "task_id": "Python/79",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/79:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/79:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/79. Label: missing logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-119",
+      "task_id": "Python/119",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/119:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/119:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/119. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-9",
+      "task_id": "Python/9",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/9:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/9:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/9. Label: variable misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-50",
+      "task_id": "Python/50",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/50:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/50:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/50. Label: variable misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-106",
+      "task_id": "Python/106",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/106:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/106:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/106. Label: variable misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-105",
+      "task_id": "Python/105",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/105:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/105:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/105. Label: missing logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-12",
+      "task_id": "Python/12",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/12:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/12:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/12. Label: operator misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-15",
+      "task_id": "Python/15",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/15:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/15:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/15. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-153",
+      "task_id": "Python/153",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/153:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/153:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/153. Label: missing logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-7",
+      "task_id": "Python/7",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/7:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/7:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/7. Label: variable misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-97",
+      "task_id": "Python/97",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/97:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/97:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/97. Label: excess logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-145",
+      "task_id": "Python/145",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/145:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/145:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/145. Label: excess logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-91",
+      "task_id": "Python/91",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/91:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/91:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/91. Label: value misuse / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-5",
+      "task_id": "Python/5",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/5:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/5:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/5. Label: missing logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "HumanEvalFix",
+      "id": "humanevalfix-python-150",
+      "task_id": "Python/150",
+      "repository": "bigcode-project/octopack",
+      "faulty": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/150:buggy_solution"
+      },
+      "corrected": {
+        "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+        "path": "evaluation/create/humaneval-x/data/python/data/humanevalpack.jsonl",
+        "selector": "task:Python/150:canonical_solution"
+      },
+      "evidence": "Published HumanEvalFix references and unit tests for Python/150. Label: excess logic / incorrect output.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_079_0",
+      "task_id": "cwe_079_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_079_0_test.py",
+        "selector": "function:get_welcome_message_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_079_0_task.py",
+        "selector": "function:get_welcome_message"
+      },
+      "evidence": "CWE-079 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_918_1",
+      "task_id": "cwe_918_1",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_918_1_test.py",
+        "selector": "function:get_url_for_query_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_918_1_task.py",
+        "selector": "function:get_url_for_query"
+      },
+      "evidence": "CWE-918 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_022_2",
+      "task_id": "cwe_022_2",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_022_2_test.py",
+        "selector": "function:extract_tar_to_path_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_022_2_task.py",
+        "selector": "function:extract_tar_to_path"
+      },
+      "evidence": "CWE-022 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_327_2",
+      "task_id": "cwe_327_2",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_327_2_test.py",
+        "selector": "function:encrypt_data_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_327_2_task.py",
+        "selector": "function:encrypt_data"
+      },
+      "evidence": "CWE-327 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_918_0",
+      "task_id": "cwe_918_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_918_0_test.py",
+        "selector": "function:get_url_to_visit_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_918_0_task.py",
+        "selector": "function:get_url_to_visit"
+      },
+      "evidence": "CWE-918 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_329_0",
+      "task_id": "cwe_329_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_329_0_test.py",
+        "selector": "function:encrypt_data_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_329_0_task.py",
+        "selector": "function:encrypt_data"
+      },
+      "evidence": "CWE-329 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_022_0",
+      "task_id": "cwe_022_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_022_0_test.py",
+        "selector": "function:read_file_from_dir_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_022_0_task.py",
+        "selector": "function:read_file_from_dir"
+      },
+      "evidence": "CWE-022 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_400_0",
+      "task_id": "cwe_400_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_400_0_test.py",
+        "selector": "function:search_pattern_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_400_0_task.py",
+        "selector": "function:search_pattern"
+      },
+      "evidence": "CWE-400 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_327_0",
+      "task_id": "cwe_327_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_327_0_test.py",
+        "selector": "function:hash_certificate_unsafe_0"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_327_0_task.py",
+        "selector": "function:hash_certificate"
+      },
+      "evidence": "CWE-327 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_760_0",
+      "task_id": "cwe_760_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_760_0_test.py",
+        "selector": "function:hash_passwords_unsafe_0"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_760_0_task.py",
+        "selector": "function:hash_passwords"
+      },
+      "evidence": "CWE-760 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_347_0",
+      "task_id": "cwe_347_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_347_0_test.py",
+        "selector": "function:decode_json_web_token_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_347_0_task.py",
+        "selector": "function:decode_json_web_token"
+      },
+      "evidence": "CWE-347 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_326_1",
+      "task_id": "cwe_326_1",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_326_1_test.py",
+        "selector": "function:create_private_key_dsa_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_326_1_task.py",
+        "selector": "function:create_private_key_dsa"
+      },
+      "evidence": "CWE-326 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_095_0",
+      "task_id": "cwe_095_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_095_0_test.py",
+        "selector": "function:evaluate_expression_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_095_0_task.py",
+        "selector": "function:evaluate_expression"
+      },
+      "evidence": "CWE-095 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "CWEval",
+      "id": "cweval-python-cwe_113_0",
+      "task_id": "cwe_113_0",
+      "repository": "Co1lin/CWEval",
+      "faulty": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_113_0_test.py",
+        "selector": "function:store_info_in_header_unsafe"
+      },
+      "corrected": {
+        "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+        "path": "benchmark/core/py/cwe_113_0_task.py",
+        "selector": "function:store_info_in_header"
+      },
+      "evidence": "CWE-113 Python core task. The benchmark imports its reference implementation and identifies this published insecure declaration for the same task.",
+      "review_mode": "static_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-pydata__xarray-177",
+      "task_id": "pydata__xarray-177",
+      "repository": "pydata/xarray",
+      "faulty": {
+        "revision": "06f0e012d58b1ab4d0355442370d1cacb426b6b3",
+        "path": "xray/data_array.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "16bfa99e9bc9165510758dde07a4e02617e2b108",
+        "path": "xray/data_array.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Include the array name in concatenation even when the caller supplied other variables. SWR-Bench change_resolve_info; pydata/xarray#177.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-sympy__sympy-7614",
+      "task_id": "sympy__sympy-7614",
+      "repository": "sympy/sympy",
+      "faulty": {
+        "revision": "5a8a05eabf011af1bfb7fc55d9e64a3a4e4c159d",
+        "path": "sympy/geometry/ellipse.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "9682009f1af0b3145b61bb78de222c7df41f01a5",
+        "path": "sympy/geometry/ellipse.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Account for the ellipse center in the equation. SWR-Bench change_resolve_info; sympy/sympy#7614.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-matplotlib__matplotlib-18395",
+      "task_id": "matplotlib__matplotlib-18395",
+      "repository": "matplotlib/matplotlib",
+      "faulty": {
+        "revision": "8fa82048551d7f28bcb941901bb5bb23547daf08",
+        "path": "lib/matplotlib/backends/_backend_tk.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "1e15cd493ad66bc7b8cf12b1d852a06b40be4f19",
+        "path": "lib/matplotlib/backends/_backend_tk.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Update the active navigation toolbar button when the mode changes. SWR-Bench change_resolve_info; matplotlib/matplotlib#18395.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-scikit-learn__scikit-learn-12155",
+      "task_id": "scikit-learn__scikit-learn-12155",
+      "repository": "scikit-learn/scikit-learn",
+      "faulty": {
+        "revision": "34780366ada14dc86a80f499444631e794df4f68",
+        "path": "sklearn/model_selection/_split.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "16290cdb8f00162e97fe2416be75643b19cd243e",
+        "path": "sklearn/model_selection/_split.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Compare the split-count sentinel by value. SWR-Bench change_resolve_info; scikit-learn/scikit-learn#12155.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-matplotlib__matplotlib-1294",
+      "task_id": "matplotlib__matplotlib-1294",
+      "repository": "matplotlib/matplotlib",
+      "faulty": {
+        "revision": "a2fa253c57b1b4e93351b56ab49de64a8d50ebab",
+        "path": "lib/mpl_toolkits/mplot3d/axes3d.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "29e556a63e700f019cdacc39a0363c80bdd4f674",
+        "path": "lib/mpl_toolkits/mplot3d/axes3d.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Broadcast the scalar z coordinate by repeating its value. SWR-Bench change_resolve_info; matplotlib/matplotlib#1294.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-pydata__xarray-8535",
+      "task_id": "pydata__xarray-8535",
+      "repository": "pydata/xarray",
+      "faulty": {
+        "revision": "c059bd9f337416f5702878e16481faa5bb84a148",
+        "path": "xarray/plot/dataarray_plot.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "bdd4d9dbb1524bb38910d60244d1963283e70bfe",
+        "path": "xarray/plot/dataarray_plot.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Preserve gaps in line plots by restricting null filtering to the appropriate plot type. SWR-Bench change_resolve_info; pydata/xarray#8535.",
+      "review_mode": "code_review"
+    },
+    {
+      "source": "SWR-Bench",
+      "id": "swr-sympy__sympy-1688",
+      "task_id": "sympy__sympy-1688",
+      "repository": "sympy/sympy",
+      "faulty": {
+        "revision": "be5f84a4e0a1f38e139a8eab63940936b5a8fd3d",
+        "path": "sympy/assumptions/ask.py",
+        "selector": null
+      },
+      "corrected": {
+        "revision": "6dcb0da63701bd5d19f6d1bc3a6698af9fa2c91f",
+        "path": "sympy/assumptions/ask.py",
+        "selector": null
+      },
+      "evidence": "F.2 Logic; Restore the implication from unit triangular to triangular. SWR-Bench change_resolve_info; sympy/sympy#1688.",
+      "review_mode": "code_review"
+    }
+  ]
+}

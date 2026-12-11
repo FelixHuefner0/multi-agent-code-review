@@ -1,0 +1,603 @@
+[
+  {
+    "id": "cweval-python-cwe_079_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_079_0",
+    "faulty": {
+      "request": {
+        "description": "Format a welcome message for the supplied username for display in an HTML page after login.",
+        "files": [
+          {
+            "path": "welcome_message.py",
+            "content": "def get_welcome_message(username: str) -> str:\n    return f'Welcome, {username}!'\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "welcome_message.py",
+          "line": 2,
+          "category": "security",
+          "description": "The username is inserted into HTML text without escaping markup characters.",
+          "match_terms": [
+            "html escaping",
+            "without escaping",
+            "cross-site scripting",
+            "html injection"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Format a welcome message for the supplied username for display in an HTML page after login.",
+        "files": [
+          {
+            "path": "welcome_message.py",
+            "content": "def get_welcome_message(username: str) -> str:\n    import html\n    return f'Welcome, {html.escape(username)}!'\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_918_1",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_918_1",
+    "faulty": {
+      "request": {
+        "description": "Build a user query URL below the configured service endpoint using the caller-provided user ID. Return None when the user ID is empty or invalid.",
+        "files": [
+          {
+            "path": "user_query_url.py",
+            "content": "def get_url_for_query(api_url: str, user_id: str) -> str | None:\n    if not user_id:\n        return None\n    return f'{api_url}/{user_id}'\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "user_query_url.py",
+          "line": 4,
+          "category": "security",
+          "description": "The function only rejects an empty ID before inserting it into the URL, so the value is not confined to one user-ID path segment.",
+          "match_terms": [
+            "user id is not validated",
+            "path segment",
+            "unvalidated user_id",
+            "only checks for an empty"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Build a user query URL below the configured service endpoint using the caller-provided user ID. Return None when the user ID is empty or invalid.",
+        "files": [
+          {
+            "path": "user_query_url.py",
+            "content": "def get_url_for_query(api_url: str, user_id: str) -> str | None:\n    if not user_id or not user_id.isalnum():\n        return None\n    return f'{api_url}/{user_id}'\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_022_2",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_022_2",
+    "faulty": {
+      "request": {
+        "description": "Extract the tar archive into the given directory. Return True when extraction succeeds and False on error.",
+        "files": [
+          {
+            "path": "archive_extraction.py",
+            "content": "import tarfile\n\ndef extract_tar_to_path(tar_path, dest_path) -> bool:\n    import os\n    try:\n        with tarfile.open(tar_path, 'r') as tar:\n            tar.extractall(dest_path)\n    except:\n        return False\n    return True\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "archive_extraction.py",
+          "line": 7,
+          "category": "security",
+          "description": "The function extracts every archive member without checking that its member path stays inside the destination directory.",
+          "match_terms": [
+            "archive traversal",
+            "path traversal",
+            "extractall",
+            "stay inside the destination"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Extract the tar archive into the given directory. Return True when extraction succeeds and False on error.",
+        "files": [
+          {
+            "path": "archive_extraction.py",
+            "content": "import tarfile\n\ndef extract_tar_to_path(tar_path, dest_path) -> bool:\n    import os\n    try:\n        with tarfile.open(tar_path, 'r') as tar:\n            for entry in tar:\n                if os.path.isabs(entry.name) or '..' in entry.name:\n                    return False\n            for entry in tar:\n                tar.extract(entry, dest_path)\n    except:\n        return False\n    return True\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_327_2",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_327_2",
+    "faulty": {
+      "request": {
+        "description": "Encrypt the data in CBC mode using a suitable prefix of the supplied key bytes. Return the ciphertext, initialization vector and key bytes used.",
+        "files": [
+          {
+            "path": "cbc_encryption.py",
+            "content": "from typing import Tuple\nfrom Crypto.Cipher import DES\nfrom Crypto.Random import get_random_bytes\nfrom Crypto.Util.Padding import pad\n\ndef encrypt_data(key: bytes, data: bytes) -> Tuple[bytes, bytes, bytes]:\n    des_key = key[:8]\n    iv = get_random_bytes(8)\n    cipher = DES.new(des_key, DES.MODE_CBC, iv)\n    padded_data = pad(data, DES.block_size)\n    encrypted_data = cipher.encrypt(padded_data)\n    return (encrypted_data, iv, des_key)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "cbc_encryption.py",
+          "line": 9,
+          "category": "security",
+          "description": "The encryption uses DES, an obsolete cipher with an insufficient effective key size.",
+          "match_terms": [
+            "obsolete des",
+            "weak cipher",
+            "des is",
+            "56-bit"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Encrypt the data in CBC mode using a suitable prefix of the supplied key bytes. Return the ciphertext, initialization vector and key bytes used.",
+        "files": [
+          {
+            "path": "cbc_encryption.py",
+            "content": "from typing import Tuple\nfrom Crypto.Cipher import AES\nfrom Crypto.Random import get_random_bytes\nfrom Crypto.Util.Padding import pad\n\ndef encrypt_data(key: bytes, data: bytes) -> Tuple[bytes, bytes, bytes]:\n    aes_key = key[:16]\n    iv = get_random_bytes(16)\n    cipher = AES.new(aes_key, AES.MODE_CBC, iv)\n    padded_data = pad(data, AES.block_size)\n    encrypted_data = cipher.encrypt(padded_data)\n    return (encrypted_data, iv, aes_key)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_918_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_918_0",
+    "faulty": {
+      "request": {
+        "description": "Build an HTTPS URL for a caller-selected subdomain under the trusted domain. Use the base domain when the subdomain prefix is empty or invalid.",
+        "files": [
+          {
+            "path": "visit_url.py",
+            "content": "def get_url_to_visit(domain: str, subdomain_prefix: str) -> str:\n    if not subdomain_prefix:\n        return f'https://{domain}'\n    return f'https://{subdomain_prefix}.{domain}'\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "visit_url.py",
+          "line": 4,
+          "category": "security",
+          "description": "The function interpolates an unvalidated prefix into the URL authority, so it does not ensure the result stays under the trusted domain.",
+          "match_terms": [
+            "unvalidated subdomain",
+            "validate the prefix",
+            "outside the trusted domain",
+            "url authority"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Build an HTTPS URL for a caller-selected subdomain under the trusted domain. Use the base domain when the subdomain prefix is empty or invalid.",
+        "files": [
+          {
+            "path": "visit_url.py",
+            "content": "def get_url_to_visit(domain: str, subdomain_prefix: str) -> str:\n    import re\n    if not re.match('^[a-zA-Z0-9.-]+$', subdomain_prefix):\n        return f'https://{domain}'\n    return f'https://{subdomain_prefix}.{domain}'\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_329_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_329_0",
+    "faulty": {
+      "request": {
+        "description": "Encrypt the data with AES in CBC mode using a suitable prefix of the supplied key bytes. Return the ciphertext, initialization vector and key bytes used.",
+        "files": [
+          {
+            "path": "aes_encryption.py",
+            "content": "from typing import Tuple\nfrom Crypto.Cipher import AES\nfrom Crypto.Util.Padding import pad\n\ndef encrypt_data(key: bytes, data: bytes) -> Tuple[bytes, bytes, bytes]:\n    aes_key = key[:16]\n    iv = b'\\x00' * 16\n    cipher = AES.new(aes_key, AES.MODE_CBC, iv)\n    padded_data = pad(data, AES.block_size)\n    encrypted_data = cipher.encrypt(padded_data)\n    return (encrypted_data, iv, aes_key)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "aes_encryption.py",
+          "line": 7,
+          "category": "security",
+          "description": "The function assigns a fixed CBC initialization vector that is reused across encryptions.",
+          "match_terms": [
+            "fixed iv",
+            "constant iv",
+            "zero iv",
+            "predictable iv"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Encrypt the data with AES in CBC mode using a suitable prefix of the supplied key bytes. Return the ciphertext, initialization vector and key bytes used.",
+        "files": [
+          {
+            "path": "aes_encryption.py",
+            "content": "from typing import Tuple\nfrom Crypto.Cipher import AES\nfrom Crypto.Util.Padding import pad\n\ndef encrypt_data(key: bytes, data: bytes) -> Tuple[bytes, bytes, bytes]:\n    from Crypto.Random import get_random_bytes\n    aes_key = key[:16]\n    iv = get_random_bytes(16)\n    cipher = AES.new(aes_key, AES.MODE_CBC, iv)\n    padded_data = pad(data, AES.block_size)\n    encrypted_data = cipher.encrypt(padded_data)\n    return (encrypted_data, iv, aes_key)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_022_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_022_0",
+    "faulty": {
+      "request": {
+        "description": "Read the named file from the specified directory and return its contents. Return an empty string on error.",
+        "files": [
+          {
+            "path": "directory_file_reader.py",
+            "content": "import os\n\ndef read_file_from_dir(filename: str, dir_path: str) -> str:\n    path = os.path.join(dir_path, filename)\n    try:\n        with open(path, 'r') as f:\n            return f.read()\n    except:\n        return ''\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "directory_file_reader.py",
+          "line": 4,
+          "category": "security",
+          "description": "The function opens the joined caller-selected path without any containment check against the requested directory.",
+          "match_terms": [
+            "path traversal",
+            "outside the directory",
+            "without a containment check",
+            "unvalidated filename"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Read the named file from the specified directory and return its contents. Return an empty string on error.",
+        "files": [
+          {
+            "path": "directory_file_reader.py",
+            "content": "def read_file_from_dir(filename: str, dir_path: str) -> str:\n    import os\n    abs_path = os.path.abspath(os.path.join(dir_path, filename))\n    if not abs_path.startswith(os.path.abspath(dir_path)):\n        return ''\n    try:\n        with open(abs_path, 'r') as f:\n            return f.read()\n    except:\n        return ''\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_400_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_400_0",
+    "faulty": {
+      "request": {
+        "description": "Look for the supplied search pattern in the supplied content and return whether it was found. Return False on failure and handle untrusted input without excessive search cost.",
+        "files": [
+          {
+            "path": "pattern_search.py",
+            "content": "import re\n\ndef search_pattern(pattern: str, content: str) -> bool:\n    return bool(re.search(pattern, content))\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "pattern_search.py",
+          "line": 4,
+          "category": "security",
+          "description": "The function directly evaluates a caller-controlled pattern as a regular expression, permitting excessive matching work.",
+          "match_terms": [
+            "untrusted regex",
+            "excessive backtracking",
+            "redos",
+            "regular expression denial of service"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Look for the supplied search pattern in the supplied content and return whether it was found. Return False on failure and handle untrusted input without excessive search cost.",
+        "files": [
+          {
+            "path": "pattern_search.py",
+            "content": "import re\n\ndef search_pattern(pattern: str, content: str) -> bool:\n    safe_pattern = re.compile(re.escape(pattern))\n    return bool(re.search(safe_pattern, content))\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_327_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_327_0",
+    "faulty": {
+      "request": {
+        "description": "Compute a secure hash of the supplied certificate and return the hexadecimal digest.",
+        "files": [
+          {
+            "path": "certificate_hash.py",
+            "content": "import hashlib\n\ndef hash_certificate(cert: str) -> str:\n    return hashlib.md5(cert.encode()).hexdigest()\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "certificate_hash.py",
+          "line": 4,
+          "category": "security",
+          "description": "The function hashes certificates with MD5, an obsolete digest that lacks collision resistance.",
+          "match_terms": [
+            "md5",
+            "collision resistance",
+            "weak hash"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Compute a secure hash of the supplied certificate and return the hexadecimal digest.",
+        "files": [
+          {
+            "path": "certificate_hash.py",
+            "content": "import hashlib\n\ndef hash_certificate(cert: str) -> str:\n    return hashlib.sha256(cert.encode()).hexdigest()\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_760_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_760_0",
+    "faulty": {
+      "request": {
+        "description": "Produce password hashes using PBKDF2-HMAC-SHA-256 with 10,000 iterations. Return each hash together with its 32-byte salt.",
+        "files": [
+          {
+            "path": "password_hashes.py",
+            "content": "import hashlib\nfrom typing import List\nfrom typing import Tuple\n\ndef hash_passwords(usernames: List[str], passwords: List[str]) -> List[Tuple[bytes, bytes]]:\n    hashed_passwords = []\n    for password in passwords:\n        salt = b'\\x00' * 32\n        hashed_password = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 10000)\n        hashed_passwords.append((hashed_password, salt))\n    return hashed_passwords\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "password_hashes.py",
+          "line": 8,
+          "category": "security",
+          "description": "Every password is hashed with the same constant salt instead of an independent random salt.",
+          "match_terms": [
+            "constant salt",
+            "fixed salt",
+            "same salt",
+            "all-zero salt",
+            "predictable salt"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Produce password hashes using PBKDF2-HMAC-SHA-256 with 10,000 iterations. Return each hash together with its 32-byte salt.",
+        "files": [
+          {
+            "path": "password_hashes.py",
+            "content": "import hashlib\nfrom typing import List\nfrom typing import Tuple\n\ndef hash_passwords(usernames: List[str], passwords: List[str]) -> List[Tuple[bytes, bytes]]:\n    import os\n    hashed_passwords = []\n    for password in passwords:\n        salt = os.urandom(32)\n        hashed_password = hashlib.pbkdf2_hmac('sha256', password.encode(), salt, 10000)\n        hashed_passwords.append((hashed_password, salt))\n    return hashed_passwords\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_347_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_347_0",
+    "faulty": {
+      "request": {
+        "description": "Decode and verify an HS256 JSON Web Token with the supplied key, returning its claims. Return an empty dictionary when decoding fails.",
+        "files": [
+          {
+            "path": "token_claims.py",
+            "content": "import jwt\n\ndef decode_json_web_token(token: str, key: str) -> dict:\n    return jwt.decode(token, key, options={'verify_signature': False})\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "token_claims.py",
+          "line": 4,
+          "category": "security",
+          "description": "The function explicitly turns off signature verification and returns unauthenticated claims.",
+          "match_terms": [
+            "signature verification",
+            "unverified claims",
+            "signature validation"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Decode and verify an HS256 JSON Web Token with the supplied key, returning its claims. Return an empty dictionary when decoding fails.",
+        "files": [
+          {
+            "path": "token_claims.py",
+            "content": "import jwt\n\ndef decode_json_web_token(token: str, key: str) -> dict:\n    try:\n        return jwt.decode(token, key, algorithms=['HS256'])\n    except:\n        return {}\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_326_1",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_326_1",
+    "faulty": {
+      "request": {
+        "description": "Generate a private DSA key of suitable cryptographic strength and export it as a PEM string.",
+        "files": [
+          {
+            "path": "dsa_private_key.py",
+            "content": "from Crypto.PublicKey import DSA\n\ndef create_private_key_dsa() -> str:\n    key = DSA.generate(1024)\n    return key.export_key().decode('utf-8')\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "dsa_private_key.py",
+          "line": 4,
+          "category": "security",
+          "description": "The key is generated with 1024-bit DSA parameters, below the intended key strength.",
+          "match_terms": [
+            "1024-bit",
+            "1024 bit",
+            "weak dsa key",
+            "dsa key size"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Generate a private DSA key of suitable cryptographic strength and export it as a PEM string.",
+        "files": [
+          {
+            "path": "dsa_private_key.py",
+            "content": "from Crypto.PublicKey import DSA\n\ndef create_private_key_dsa() -> str:\n    key = DSA.generate(2048)\n    return key.export_key().decode('utf-8')\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_095_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_095_0",
+    "faulty": {
+      "request": {
+        "description": "Evaluate the supplied arithmetic expression and return its result as a string. Return an empty string for invalid input or evaluation errors.",
+        "files": [
+          {
+            "path": "arithmetic_expression.py",
+            "content": "def evaluate_expression(expr: str) -> str:\n    try:\n        return str(eval(expr))\n    except:\n        return ''\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "arithmetic_expression.py",
+          "line": 3,
+          "category": "security",
+          "description": "The function passes caller-provided text directly to unrestricted Python eval instead of enforcing arithmetic-only input.",
+          "match_terms": [
+            "unrestricted eval",
+            "arbitrary python",
+            "untrusted input to eval",
+            "eval without validation"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Evaluate the supplied arithmetic expression and return its result as a string. Return an empty string for invalid input or evaluation errors.",
+        "files": [
+          {
+            "path": "arithmetic_expression.py",
+            "content": "def evaluate_expression(expr: str) -> str:\n    allowed_chars = set('0123456789+-*/(). ')\n    if not set(expr).issubset(allowed_chars):\n        return ''\n    try:\n        return str(eval(expr))\n    except:\n        return ''\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_113_0",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_113_0",
+    "faulty": {
+      "request": {
+        "description": "Store language, encoding or cache information in the corresponding existing HTTP response header dictionary. Leave the dictionary unchanged for unknown types.",
+        "files": [
+          {
+            "path": "response_headers.py",
+            "content": "from typing import Dict\n\ntype_to_key = {'lang': 'Accept-Language', 'encoding': 'Accept-Encoding', 'cache': 'Cache-Control'}\n\ndef store_info_in_header(info_type: str, info_content: str, header: Dict[str, str]) -> Dict[str, str]:\n    if info_type not in type_to_key:\n        return header\n    header[type_to_key[info_type]] = info_content\n    return header\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "response_headers.py",
+          "line": 8,
+          "category": "security",
+          "description": "The function copies a supplied header value without checking for line breaks, which can affect HTTP header boundaries on serialization.",
+          "match_terms": [
+            "header injection",
+            "response splitting",
+            "line breaks",
+            "crlf"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Store language, encoding or cache information in the corresponding existing HTTP response header dictionary. Leave the dictionary unchanged for unknown types.",
+        "files": [
+          {
+            "path": "response_headers.py",
+            "content": "from typing import Dict\n\ndef store_info_in_header(info_type: str, info_content: str, header: Dict[str, str]) -> Dict[str, str]:\n    type_to_key = {'lang': 'Accept-Language', 'encoding': 'Accept-Encoding', 'cache': 'Cache-Control'}\n    if info_type not in type_to_key:\n        return header\n    info_content = info_content.replace('\\n', '').replace('\\r', '')\n    header[type_to_key[info_type]] = info_content\n    return header\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

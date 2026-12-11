@@ -41,6 +41,10 @@ from code_review.schemas import ReviewRequest
 result = await review(ReviewRequest(files=[{"path": "app.py", "content": source}]))
 ```
 
+## Benchmark
+
+The paired benchmark measures whether the reviewer finds known defects and whether test evidence improves those reviews. The development split has 30 code versions. The held-out split has 80 versions from HumanEvalFix, CWEval and SWR-Bench. [Method and run commands](benchmark/README.md#benchmark-approach) · [Held-out results](benchmark/data/public-pair-holdout-results.md)
+
 ## Tests
 
 ```bash

@@ -1,0 +1,261 @@
+[
+  {
+    "id": "swr-pydata__xarray-177",
+    "source": "SWR-Bench",
+    "task_id": "pydata__xarray-177",
+    "revision": "16bfa99e9bc9165510758dde07a4e02617e2b108",
+    "faulty": {
+      "request": {
+        "description": "Concatenate DataArray objects along a dimension and return the resulting array. The optional concat_over parameter accepts no value, a variable name, or an iterable of variable names to concatenate in addition to the arrays themselves.",
+        "files": [
+          {
+            "path": "xray/data_array.py",
+            "content": "class DataArray:\n    @classmethod\n    def concat(cls, arrays, dimension='concat_dimension', indexers=None,\n               concat_over=None):\n        # TODO: call select() on each DataArray and get rid of the confusing\n        # concat_over kwarg?\n        datasets = []\n        for n, arr in enumerate(arrays):\n            if n == 0:\n                name = arr.name\n            elif name != arr.name:\n                arr = arr.rename(name)\n            datasets.append(arr.dataset)\n        if concat_over is None:\n            concat_over = set()\n        elif isinstance(concat_over, basestring):\n            concat_over = set([concat_over])\n        else:\n            concat_over = set(concat_over) | set([name])\n        ds = xray.Dataset.concat(datasets, dimension, indexers,\n                                     concat_over=concat_over)\n        return ds[name]\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "xray/data_array.py",
+          "category": "correctness",
+          "line": 14,
+          "description": "Only the iterable branch adds the DataArray name to concat_over. Passing None or a single variable name omits the DataArray variable from the concatenation set."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Concatenate DataArray objects along a dimension and return the resulting array. The optional concat_over parameter accepts no value, a variable name, or an iterable of variable names to concatenate in addition to the arrays themselves.",
+        "files": [
+          {
+            "path": "xray/data_array.py",
+            "content": "class DataArray:\n    @classmethod\n    def concat(cls, arrays, dimension='concat_dimension', indexers=None,\n               concat_over=None):\n        # TODO: call select() on each DataArray and get rid of the confusing\n        # concat_over kwarg?\n        datasets = []\n        for n, arr in enumerate(arrays):\n            if n == 0:\n                name = arr.name\n            elif name != arr.name:\n                arr = arr.rename(name)\n            datasets.append(arr.dataset)\n        if concat_over is None:\n            concat_over = set()\n        elif isinstance(concat_over, basestring):\n            concat_over = set([concat_over])\n        concat_over = set(concat_over) | set([name])\n        ds = xray.Dataset.concat(datasets, dimension, indexers,\n                                     concat_over=concat_over)\n        return ds[name]\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-sympy__sympy-7614",
+    "source": "SWR-Bench",
+    "task_id": "sympy__sympy-7614",
+    "revision": "9682009f1af0b3145b61bb78de222c7df41f01a5",
+    "faulty": {
+      "request": {
+        "description": "Return the implicit evolute equation using the ellipse center and its horizontal and vertical radii. The x and y arguments name the coordinate symbols.",
+        "files": [
+          {
+            "path": "sympy/geometry/ellipse.py",
+            "content": "class Ellipse:\n    def evolute(self, x='x', y='y'):\n        x = _symbol(x)\n        y = _symbol(y)\n        return (self.hradius*x)**Rational(2, 3) + \\\n        (self.vradius*y)**Rational(2, 3) -\\\n        (self.hradius**2 - self.vradius**2)**Rational(2, 3)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "sympy/geometry/ellipse.py",
+          "category": "correctness",
+          "line": 5,
+          "description": "The evolute uses absolute x and y rather than coordinates relative to the ellipse center. It places the result at the origin for an ellipse centered elsewhere."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Return the implicit evolute equation using the ellipse center and its horizontal and vertical radii. The x and y arguments name the coordinate symbols.",
+        "files": [
+          {
+            "path": "sympy/geometry/ellipse.py",
+            "content": "class Ellipse:\n    def evolute(self, x='x', y='y'):\n        x = _symbol(x)\n        y = _symbol(y)\n        t1 = (self.hradius*(x - self.center.x))**Rational(2, 3)\n        t2 = (self.vradius*(y - self.center.y))**Rational(2, 3)\n        return t1 + t2 - (self.hradius**2 - self.vradius**2)**Rational(2, 3)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-matplotlib__matplotlib-18395",
+    "source": "SWR-Bench",
+    "task_id": "matplotlib__matplotlib-18395",
+    "revision": "1e15cd493ad66bc7b8cf12b1d852a06b40be4f19",
+    "faulty": {
+      "request": {
+        "description": "Synchronize the Tk toolbar checkbuttons with the active Pan or Zoom mode when the mode changes. Toolbars may omit either optional button.",
+        "files": [
+          {
+            "path": "lib/matplotlib/backends/_backend_tk.py",
+            "content": "class NavigationToolbar2Tk:\n    def _update_buttons_checked(self):\n        # sync button checkstates to match active mode\n        # Tk Checkbuttons only need to be switched off manually\n        # if mode was changed by some other button\n        for text, mode in [('Zoom', _Mode.ZOOM), ('Pan', _Mode.PAN)]:\n            if self.mode != mode:\n                self._buttons[text].deselect()\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "lib/matplotlib/backends/_backend_tk.py",
+          "category": "correctness",
+          "line": 7,
+          "description": "The toolbar only deselects inactive buttons and never selects the button for the active mode, so an externally activated mode can remain visibly unchecked."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Synchronize the Tk toolbar checkbuttons with the active Pan or Zoom mode when the mode changes. Toolbars may omit either optional button.",
+        "files": [
+          {
+            "path": "lib/matplotlib/backends/_backend_tk.py",
+            "content": "class NavigationToolbar2Tk:\n    def _update_buttons_checked(self):\n        # sync button checkstates to match active mode\n        for text, mode in [('Zoom', _Mode.ZOOM), ('Pan', _Mode.PAN)]:\n            if text in self._buttons:\n                if self.mode == mode:\n                    self._buttons[text].select()  # NOT .invoke()\n                else:\n                    self._buttons[text].deselect()\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-scikit-learn__scikit-learn-12155",
+    "source": "SWR-Bench",
+    "task_id": "scikit-learn__scikit-learn-12155",
+    "revision": "16290cdb8f00162e97fe2416be75643b19cd243e",
+    "faulty": {
+      "request": {
+        "description": "Construct cross-validation splitters. A split count of the string \"warn\" selects the legacy default of three and emits a deprecation warning. Integer arguments are passed to the base splitter.",
+        "files": [
+          {
+            "path": "sklearn/model_selection/_split.py",
+            "content": "class KFold(_BaseKFold):\n    def __init__(self, n_splits='warn', shuffle=False,\n                 random_state=None):\n        if n_splits is 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(KFold, self).__init__(n_splits, shuffle, random_state)\n\n\nclass GroupKFold(_BaseKFold):\n    def __init__(self, n_splits='warn'):\n        if n_splits is 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(GroupKFold, self).__init__(n_splits, shuffle=False,\n                                         random_state=None)\n\n\nclass StratifiedKFold(_BaseKFold):\n    def __init__(self, n_splits='warn', shuffle=False, random_state=None):\n        if n_splits is 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(StratifiedKFold, self).__init__(n_splits, shuffle, random_state)\n\n\nclass TimeSeriesSplit(_BaseKFold):\n    def __init__(self, n_splits='warn', max_train_size=None):\n        if n_splits is 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(TimeSeriesSplit, self).__init__(n_splits,\n                                              shuffle=False,\n                                              random_state=None)\n        self.max_train_size = max_train_size\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "sklearn/model_selection/_split.py",
+          "category": "correctness",
+          "line": 4,
+          "description": "The sentinel comparison uses identity instead of value. An equal string stored in another object is passed as the split count without producing the warning or selecting the default."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Construct cross-validation splitters. A split count of the string \"warn\" selects the legacy default of three and emits a deprecation warning. Integer arguments are passed to the base splitter.",
+        "files": [
+          {
+            "path": "sklearn/model_selection/_split.py",
+            "content": "class KFold(_BaseKFold):\n    def __init__(self, n_splits='warn', shuffle=False,\n                 random_state=None):\n        if n_splits == 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(KFold, self).__init__(n_splits, shuffle, random_state)\n\n\nclass GroupKFold(_BaseKFold):\n    def __init__(self, n_splits='warn'):\n        if n_splits == 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(GroupKFold, self).__init__(n_splits, shuffle=False,\n                                         random_state=None)\n\n\nclass StratifiedKFold(_BaseKFold):\n    def __init__(self, n_splits='warn', shuffle=False, random_state=None):\n        if n_splits == 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(StratifiedKFold, self).__init__(n_splits, shuffle, random_state)\n\n\nclass TimeSeriesSplit(_BaseKFold):\n    def __init__(self, n_splits='warn', max_train_size=None):\n        if n_splits == 'warn':\n            warnings.warn(NSPLIT_WARNING, FutureWarning)\n            n_splits = 3\n        super(TimeSeriesSplit, self).__init__(n_splits,\n                                              shuffle=False,\n                                              random_state=None)\n        self.max_train_size = max_train_size\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-matplotlib__matplotlib-1294",
+    "source": "SWR-Bench",
+    "task_id": "matplotlib__matplotlib-1294",
+    "revision": "29e556a63e700f019cdacc39a0363c80bdd4f674",
+    "faulty": {
+      "request": {
+        "description": "Prepare coordinates for a 3D scatter plot. Provide one z coordinate for each x-y point. A scalar z coordinate places every point at the same height, and an incompatible coordinate length is invalid.",
+        "files": [
+          {
+            "path": "lib/mpl_toolkits/mplot3d/axes3d.py",
+            "content": "def _scatter_coordinates(xs, ys, zs):\n    xs = np.ma.ravel(xs)\n    ys = np.ma.ravel(ys)\n    zs = np.ma.ravel(zs)\n    if xs.size != ys.size:\n        raise ValueError(\"Arguments 'xs' and 'ys' must be of same size.\")\n    if xs.size != zs.size:\n        if zs.size == 1:\n            zs = np.array(zs[0] * xs.size)\n        else:\n            raise ValueError((\"Argument 'zs' must be of same size as 'xs' \"\n                \"and 'ys' or of size 1.\"))\n    return xs, ys, zs\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "lib/mpl_toolkits/mplot3d/axes3d.py",
+          "category": "correctness",
+          "line": 9,
+          "description": "Scalar z broadcasting multiplies the one z value by the count of points and creates a single array element instead of repeating the same z value per point."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Prepare coordinates for a 3D scatter plot. Provide one z coordinate for each x-y point. A scalar z coordinate places every point at the same height, and an incompatible coordinate length is invalid.",
+        "files": [
+          {
+            "path": "lib/mpl_toolkits/mplot3d/axes3d.py",
+            "content": "def _scatter_coordinates(xs, ys, zs):\n    xs = np.ma.ravel(xs)\n    ys = np.ma.ravel(ys)\n    zs = np.ma.ravel(zs)\n    if xs.size != ys.size:\n        raise ValueError(\"Arguments 'xs' and 'ys' must be of same size.\")\n    if xs.size != zs.size:\n        if zs.size == 1:\n            zs = np.tile(zs[0], xs.size)\n        else:\n            raise ValueError((\"Argument 'zs' must be of same size as 'xs' \"\n                \"and 'ys' or of size 1.\"))\n    return xs, ys, zs\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-pydata__xarray-8535",
+    "source": "SWR-Bench",
+    "task_id": "pydata__xarray-8535",
+    "revision": "bdd4d9dbb1524bb38910d60244d1963283e70bfe",
+    "faulty": {
+      "request": {
+        "description": "Prepare one-dimensional data for line and scatter plots. Scatter markers may omit null samples, while a line needs to retain them to show breaks at missing observations.",
+        "files": [
+          {
+            "path": "xarray/plot/dataarray_plot.py",
+            "content": "def _prepare_plot_data(darray, plotfunc, kwargs, markersize, linewidth):\n    if plotfunc.__name__ == \"scatter\":\n        size_ = kwargs.pop(\"_size\", markersize)\n        size_r = _MARKERSIZE_RANGE\n    else:\n        size_ = kwargs.pop(\"_size\", linewidth)\n        size_r = _LINEWIDTH_RANGE\n\n    # Remove any nulls, .where(m, drop=True) doesn't work when m is a dask array,\n    # so load the array to memory.\n    # It will have to be loaded to memory at some point anyway:\n    darray = darray.load()\n    darray = darray.where(darray.notnull(), drop=True)\n    return darray, size_, size_r\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "xarray/plot/dataarray_plot.py",
+          "category": "correctness",
+          "line": 13,
+          "description": "Null dropping is applied to every plot, including lines. Missing observations disappear, so a rendered line connects points that should be separated by a gap."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Prepare one-dimensional data for line and scatter plots. Scatter markers may omit null samples, while a line needs to retain them to show breaks at missing observations.",
+        "files": [
+          {
+            "path": "xarray/plot/dataarray_plot.py",
+            "content": "def _prepare_plot_data(darray, plotfunc, kwargs, markersize, linewidth):\n    if plotfunc.__name__ == \"scatter\":\n        size_ = kwargs.pop(\"_size\", markersize)\n        size_r = _MARKERSIZE_RANGE\n\n        # Remove any nulls, .where(m, drop=True) doesn't work when m is\n        # a dask array, so load the array to memory.\n        # It will have to be loaded to memory at some point anyway:\n        darray = darray.load()\n        darray = darray.where(darray.notnull(), drop=True)\n    else:\n        size_ = kwargs.pop(\"_size\", linewidth)\n        size_r = _LINEWIDTH_RANGE\n    return darray, size_, size_r\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-sympy__sympy-1688",
+    "source": "SWR-Bench",
+    "task_id": "sympy__sympy-1688",
+    "revision": "6dcb0da63701bd5d19f6d1bc3a6698af9fa2c91f",
+    "faulty": {
+      "request": {
+        "description": "Define known implications among matrix properties for the assumptions system, including the triangular classification of unit triangular matrices.",
+        "files": [
+          {
+            "path": "sympy/assumptions/ask.py",
+            "content": "known_facts = And(\n    Implies(Q.diagonal, Q.upper_triangular),\n    Implies(Q.diagonal, Q.lower_triangular),\n    Implies(Q.lower_triangular, Q.triangular),\n    Implies(Q.upper_triangular, Q.triangular),\n    Implies(Q.triangular, Q.upper_triangular | Q.lower_triangular),\n    Implies(Q.upper_triangular & Q.lower_triangular, Q.diagonal),\n    Implies(Q.diagonal, Q.symmetric)\n)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "sympy/assumptions/ask.py",
+          "category": "correctness",
+          "line": 5,
+          "description": "The facts omit the implication that unit triangular matrices are triangular; the assumption engine cannot infer triangular from unit triangular alone."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Define known implications among matrix properties for the assumptions system, including the triangular classification of unit triangular matrices.",
+        "files": [
+          {
+            "path": "sympy/assumptions/ask.py",
+            "content": "known_facts = And(\n    Implies(Q.diagonal, Q.upper_triangular),\n    Implies(Q.diagonal, Q.lower_triangular),\n    Implies(Q.lower_triangular, Q.triangular),\n    Implies(Q.upper_triangular, Q.triangular),\n    Implies(Q.triangular, Q.upper_triangular | Q.lower_triangular),\n    Implies(Q.upper_triangular & Q.lower_triangular, Q.diagonal),\n    Implies(Q.diagonal, Q.symmetric),\n    Implies(Q.unit_triangular, Q.triangular),\n)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]
