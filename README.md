@@ -46,6 +46,7 @@ result = await review(ReviewRequest(files=[{"path": "app.py", "content": source}
 ```bash
 pytest            # deterministic tests: scripted models, no LLM, no Docker
 pytest -m llm     # tests that call the real model from .env
+pytest -m docker  # the sandbox really enforces its limits (needs Docker running)
 ruff check .      # lint
 ```
 
