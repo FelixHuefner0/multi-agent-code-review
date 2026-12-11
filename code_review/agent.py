@@ -2,7 +2,8 @@
 
 Owner: Person 1 (Architecture & Orchestration).
 
-    START → prepare_review → supervisor_planner → reviewer → queue_findings
+    START → prepare_review ─REVIEW→ supervisor_planner → reviewer → queue_findings
+            prepare_review ─BLOCK──→ report_blocked                     (prompt injection)
     queue_findings      ─VALIDATE→ validator → check_validations
                         ─DECIDE──→ supervisor_decider
     check_validations   ─REBUT───→ reviewer_rebuttal → queue_findings   (max. 1 round)
@@ -35,6 +36,7 @@ from .schemas import (
     SupervisorDecision,
     Validation,
 )
+from .tools.guardrails import blocked_review, find_injections, guard_enabled
 
 UNVERIFIED = ("not_testable", "inconclusive")
 DISPUTED = ("refuted", "inconclusive")
@@ -69,9 +71,11 @@ def build_review(decision: SupervisorDecision, ledger: dict) -> CodeReview:
 
 
 def prepare_review(node_input: str) -> Event:
-    """Parses the user message and resets the short-term memory for this run."""
+    """Parses the user message, resets the short-term memory and blocks prompt injection."""
     request = parse_request(node_input)
+    strong = guard_enabled() and any(hit.strong for hit in find_injections(request.files))
     return Event(
+        route="BLOCK" if strong else "REVIEW",
         output="Write the review plan.",
         state={
             memory.REQUEST: request.model_dump(),
@@ -126,11 +130,24 @@ def assemble_review(node_input: SupervisorDecision, ctx: Context) -> Event:
     )
 
 
+def report_blocked(ctx: Context) -> Event:
+    """Ends the run without any LLM: the code tries to dictate the review result."""
+    request = ReviewRequest.model_validate(ctx.state[memory.REQUEST])
+    review = blocked_review(find_injections(request.files))
+    return Event(
+        output=review.model_dump(),
+        state={memory.FINAL_REVIEW: review.model_dump()},
+        message=review.to_markdown(),
+    )
+
+
 root_agent = Workflow(
     name="code_review",
     description="Reviews code with a supervisor, a reviewer and a test-running validator.",
     edges=[
-        ("START", prepare_review, planner, reviewer, queue_findings),
+        ("START", prepare_review),
+        (prepare_review, {"REVIEW": planner, "BLOCK": report_blocked}),
+        (planner, reviewer, queue_findings),
         (queue_findings, {"VALIDATE": validator, "DECIDE": decider}),
         (validator, check_validations),
         (check_validations, {"REBUT": rebuttal, "DECIDE": decider}),
