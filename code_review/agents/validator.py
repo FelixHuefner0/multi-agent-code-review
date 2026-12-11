@@ -25,7 +25,6 @@ from .. import memory
 from ..config import generation_config, get_model
 from ..tools.validation_tools import mark_not_testable, run_test, static_analysis
 
-
 _model = get_model("validator", reasoning_effort="none")
 
 validator = Agent(
