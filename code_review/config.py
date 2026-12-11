@@ -31,15 +31,21 @@ def _setting(role: Role, name: str, global_name: str) -> str | None:
     return value or None
 
 
-def get_model(role: Role) -> LiteLlm:
-    """Returns the LLM configured for one agent role."""
-    connection = {
+def get_model(role: Role, reasoning_effort: str | None = None) -> LiteLlm:
+    """Returns the LLM configured for one agent role.
+
+    reasoning_effort is passed on to LiteLLM unchanged; None keeps the model's default.
+    With Ollama, "none" turns thinking off (LiteLLM sends think=false). Other providers
+    may treat the value differently, so check it when switching models.
+    """
+    options = {
         "api_base": _setting(role, "API_BASE", "LLM_API_BASE"),
         "api_key": _setting(role, "API_KEY", "LLM_API_KEY"),
+        "reasoning_effort": reasoning_effort,
     }
     return LiteLlm(
         model=_setting(role, "MODEL", "MODEL") or DEFAULT_MODEL,
-        **{key: value for key, value in connection.items() if value},
+        **{key: value for key, value in options.items() if value},
     )
 
 

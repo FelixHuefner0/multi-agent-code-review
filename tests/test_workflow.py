@@ -1,5 +1,7 @@
 """End-to-end wiring of the workflow with scripted models (no LLM, no Docker)."""
 
+from pathlib import Path
+
 import pytest
 
 from code_review.agents.reviewer import rebuttal, reviewer
@@ -21,7 +23,7 @@ def finding(finding_id: str, title: str) -> dict:
 
 
 def check(finding_id: str, test_code: str):
-    return tool_call("run_test", check={"finding_id": finding_id, "test_code": test_code})
+    return tool_call("run_test", finding_id=finding_id, test_code=test_code)
 
 
 @pytest.fixture
@@ -77,3 +79,37 @@ async def test_agents_only_see_their_instruction_and_input(script):
     request = reviewer_llm.requests[0]
     assert "return sum(xs)" in request.config.system_instruction      # code via {code_context}
     assert [c.parts[0].text for c in request.contents] == ["PLAN-TEXT"]
+
+
+@pytest.mark.asyncio
+async def test_static_analysis_evidence_reaches_the_review(script):
+    """An untestable finding: the validator checks it with static_analysis and marks it
+    not_testable, and the ruff evidence ends up in the final review. The reason does not
+    mention ruff, so the evidence can only come from the tool. Runs the real tools
+    (ruff needs no Docker), only the models are scripted."""
+    discount = (Path(__file__).parent.parent / "examples" / "discount.py").read_text(encoding="utf-8")
+    request = ReviewRequest(files=[{"path": "discount.py", "content": discount}])
+    sql = {"id": "F1", "file": "discount.py", "line": 15, "category": "security", "severity": "high",
+           "title": "SQL injection", "explanation": "name is put into the query", "suggested_fix": ""}
+    reason = "Needs a database."
+
+    script(planner, [text("Look at the query in find_customer.")])
+    script(reviewer, [text({"findings": [sql]})])
+    validator_llm = script(validator, [
+        tool_call("static_analysis", finding_id="F1"),
+        tool_call("mark_not_testable", finding_id="F1", reason=reason),
+        text("F1 not_testable"),
+    ])
+    script(decider, [text({"summary": "SQL injection.", "recommendation": "request_changes",
+                           "keep_unverified": ["F1"]})])
+
+    result = await review(request)
+
+    assert [f.id for f in result.findings] == ["F1"]
+    assert result.findings[0].verdict == "not_testable"
+    assert result.findings[0].evidence.startswith("Needs a database. | ruff: S608 at line 15")
+    # The model's second turn saw the real tool result: ADK ran static_analysis on discount.py.
+    tool_results = [part.function_response for content in validator_llm.requests[1].contents
+                    for part in content.parts if part.function_response]
+    assert tool_results[0].name == "static_analysis"
+    assert tool_results[0].response["issues"][0]["code"] == "S608"
