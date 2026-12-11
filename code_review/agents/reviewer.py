@@ -13,6 +13,7 @@ from google.adk import Agent
 from .. import memory
 from ..config import generation_config, get_model
 from ..schemas import FindingList
+from ..tools.guardrails import warn_on_injection
 
 _LENSES = """Review lenses:
 - correctness: logic errors, off-by-one, wrong conditions, unhandled edge cases (empty input,
@@ -42,6 +43,7 @@ Code under review:
     output_schema=FindingList,
     include_contents="none",
     generate_content_config=generation_config(),
+    before_model_callback=warn_on_injection,
 )
 
 rebuttal = Agent(
@@ -62,4 +64,5 @@ Code under review:
     output_schema=FindingList,
     include_contents="none",
     generate_content_config=generation_config(),
+    before_model_callback=warn_on_injection,
 )

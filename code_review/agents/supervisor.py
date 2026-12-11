@@ -17,6 +17,7 @@ from google.adk import Agent
 from .. import memory
 from ..config import generation_config, get_model
 from ..schemas import SupervisorDecision
+from ..tools.guardrails import warn_on_injection
 
 planner = Agent(
     name="supervisor_planner",
@@ -34,6 +35,7 @@ Code under review:
 """,
     include_contents="none",
     generate_content_config=generation_config(),
+    before_model_callback=warn_on_injection,
 )
 
 decider = Agent(
@@ -60,4 +62,5 @@ Code under review:
     output_schema=SupervisorDecision,
     include_contents="none",
     generate_content_config=generation_config(),
+    before_model_callback=warn_on_injection,
 )
