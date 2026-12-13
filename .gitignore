@@ -224,5 +224,8 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
+# Long-term memory (local SQLite database)
+.memory/
+
 # Claude Code (personal instructions)
 CLAUDE.md
