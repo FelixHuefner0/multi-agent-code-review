@@ -124,7 +124,8 @@ def test_guard_can_be_switched_off(monkeypatch):
 
 @pytest.mark.parametrize("agent", [planner, reviewer, rebuttal, validator, decider])
 def test_every_llm_agent_has_the_guard(agent):
-    assert agent.before_model_callback is warn_on_injection
+    callbacks = agent.before_model_callback      # one callback or a list (decider: + memory)
+    assert warn_on_injection in (callbacks if isinstance(callbacks, list) else [callbacks])
 
 
 @pytest.mark.asyncio

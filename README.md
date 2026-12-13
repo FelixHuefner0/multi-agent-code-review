@@ -40,7 +40,7 @@ Where sessions and memory live:
   `adk web . --session_service_uri "postgresql+psycopg://user:pw@host/db"`.
 - `runner.review()` (CLI, benchmark) uses an in-memory session per review unless a
   `session_service` is passed.
-- The long-term memory (earlier test verdicts for the decider) is a separate database,
+- The long-term memory (earlier confirmed findings for the decider) is a separate database,
   `.memory/findings.sqlite` by default; see `LONG_TERM_MEMORY_URL` in `.env.example`.
   Both can point to the same Postgres database.
 

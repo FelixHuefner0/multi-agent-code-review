@@ -9,6 +9,11 @@ The verdict comes from executing a test, not from the LLM's opinion:
     other exception raised inside a reviewed file      → confirmed (the code crashes)
     other exception raised only in the test script     → inconclusive (the test itself is broken)
     syntax/import error in the test, or a timeout      → inconclusive
+    network error (the Docker sandbox has no network)  → inconclusive
+    test redefines a function/class of reviewed code   → not run, error to the validator
+                                                         (it would check its copy, not the code)
+    test catches every exception (except Exception)    → not run, error to the validator
+                                                         (it passes whenever the code crashes)
 
 The tools take flat, typed arguments; ADK turns the signatures and docstrings
 into JSON schemas (structured tool input). run_test used to take one nested
@@ -21,18 +26,27 @@ finding's line) for findings that cannot be tested, and records no verdict,
 because static analysis has false positives.
 """
 
+import ast
 import re
 import subprocess
 
 from google.adk.tools.tool_context import ToolContext
 
 from .. import memory
-from ..schemas import LedgerEntry, ReviewRequest, Validation
+from ..schemas import LedgerEntry, ReviewRequest, SourceFile, Validation
 from .sandbox import run_python
 from .static_analysis import run_ruff
 
 # Errors that usually mean the generated test is broken, not the reviewed code.
 _BROKEN_TEST_MARKERS = ("SyntaxError", "IndentationError", "ImportError", "ModuleNotFoundError")
+
+# The Docker sandbox has no network (--network none): a network error says something
+# about the sandbox, not about the reviewed code. Searched in the whole output, so a test
+# that catches the error and then fails an assert is inconclusive too.
+_NO_NETWORK_MARKERS = (
+    "URLError", "gaierror", "Temporary failure in name resolution",
+    "Network is unreachable", "ConnectionRefusedError",
+)
 
 # A traceback frame, e.g.  File "/work/shop/db.py", line 4, in find
 _FRAME = re.compile(r'File "([^"]+)", line \d+')
@@ -53,9 +67,67 @@ def _crashed_in(output: str, paths: list[str]) -> bool:
     return any(frame.endswith("/" + path) for frame in frames for path in paths)
 
 
+def _top_level_names(source: str) -> set[str]:
+    """Names of the functions and classes a module defines at its top level."""
+    tree = ast.parse(source)
+    return {node.name for node in tree.body
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+
+
+def _copied_definitions(files: list[SourceFile], test_code: str) -> list[tuple[str, str]]:
+    """(name, path) of each function or class of the reviewed code that the test defines again.
+
+    A test that checks its own copy says nothing about the reviewed code, yet its
+    verdict would be recorded (and kept in long-term memory) as a fact. A test that
+    does not parse is left to the sandbox, which makes it inconclusive.
+    """
+    try:
+        in_test = _top_level_names(test_code)
+    except SyntaxError:
+        return []
+    copied = set()
+    for file in files:
+        if not file.path.endswith(".py"):
+            continue
+        try:
+            names = _top_level_names(file.content)
+        except SyntaxError:
+            continue
+        copied |= {(name, file.path) for name in names & in_test}
+    return sorted(copied)
+
+
+_CATCH_ALL = {"Exception", "BaseException"}
+
+
+def _catch_all_lines(test_code: str) -> list[int]:
+    """Lines of `except:`, `except Exception` or `except BaseException` in the test.
+
+    Such a test passes whenever the code crashes, for any reason, so it would turn a
+    real bug into `refuted`. A test that does not parse is left to the sandbox.
+    """
+    try:
+        tree = ast.parse(test_code)
+    except SyntaxError:
+        return []
+    lines = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ExceptHandler):
+            continue
+        caught = node.type.elts if isinstance(node.type, ast.Tuple) else [node.type]
+        if node.type is None or any(isinstance(c, ast.Name) and c.id in _CATCH_ALL for c in caught):
+            lines.append(node.lineno)
+    return sorted(lines)
+
+
+def _module(path: str) -> str:
+    """Import name of a reviewed file: 'src/app.py' -> 'src.app'."""
+    return path.removesuffix(".py").replace("/", ".")
+
+
 def classify(exit_code: int, output: str, timed_out: bool, reviewed_paths: list[str]) -> str:
     """Turns the result of a test run into a verdict (see the table in the module docstring)."""
-    if timed_out or any(marker in output for marker in _BROKEN_TEST_MARKERS):
+    if timed_out or any(marker in output for marker in _BROKEN_TEST_MARKERS + _NO_NETWORK_MARKERS):
         return "inconclusive"
     if exit_code == 0:
         return "refuted"
@@ -119,6 +191,22 @@ def run_test(finding_id: str, test_code: str, tool_context: ToolContext) -> dict
         The verdict ('confirmed', 'refuted' or 'inconclusive') and the test output.
     """
     request = ReviewRequest.model_validate(tool_context.state[memory.REQUEST])
+    copied = _copied_definitions(request.files, test_code)
+    if copied:
+        # Nothing is run or recorded: the validator can write a proper test. If it does
+        # not, check_validations makes the finding inconclusive.
+        names = ", ".join(f"{name} from {path}" for name, path in copied)
+        imports = "; ".join(f"from {_module(path)} import {name}" for name, path in copied)
+        return {"finding_id": finding_id,
+                "error": f"The test redefines {names}. Import it instead ({imports}), "
+                         "so the test checks the reviewed code, not a copy."}
+    catch_alls = _catch_all_lines(test_code)
+    if catch_alls:
+        lines = ", ".join(map(str, catch_alls))
+        return {"finding_id": finding_id,
+                "error": f"The test catches every exception (line {lines}). A test must fail when "
+                         "the bug is real: call the code without try/except, or catch only the "
+                         "specific exception the correct code raises."}
     result = run_python(request.files, test_code)
     verdict = classify(result.exit_code, result.output, result.timed_out, [file.path for file in request.files])
     _store(tool_context, Validation(finding_id=finding_id, verdict=verdict, evidence=result.output[-500:]))
