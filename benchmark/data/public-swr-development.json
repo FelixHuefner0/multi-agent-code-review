@@ -1,0 +1,90 @@
+[
+  {
+    "id": "swr-matplotlib__matplotlib-2756",
+    "source": "SWR-Bench",
+    "task_id": "matplotlib__matplotlib-2756",
+    "revision": "0b5185b94fd1926165f7b69a6e6327cb0328caa3",
+    "faulty": {
+      "request": {
+        "description": "Handle a mouse picking event on an artist and its descendants. Preserve the axes context of the event. A child without an associated axes can be traversed, and events without an axes can reach all children.",
+        "files": [
+          {
+            "path": "lib/matplotlib/artist.py",
+            "content": "class Artist:\n    def pick(self, mouseevent):\n        \"\"\"\n        call signature::\n\n          pick(mouseevent)\n\n        each child artist will fire a pick event if *mouseevent* is over\n        the artist and the artist has picker set\n        \"\"\"\n        # Pick self\n        if self.pickable():\n            picker = self.get_picker()\n            if six.callable(picker):\n                inside, prop = picker(self, mouseevent)\n            else:\n                inside, prop = self.contains(mouseevent)\n            if inside:\n                self.figure.canvas.pick_event(mouseevent, self, **prop)\n\n        # Pick children\n        for a in self.get_children():\n            a.pick(mouseevent)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "lib/matplotlib/artist.py",
+          "category": "correctness",
+          "line": 23,
+          "description": "Child artist picking ignores the mouse event axes and visits children belonging to a different axes.",
+          "match_terms": [
+            "different axes",
+            "other axes",
+            "unrelated axes",
+            "wrong axes",
+            "axes filter",
+            "axes context"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Handle a mouse picking event on an artist and its descendants. Preserve the axes context of the event. A child without an associated axes can be traversed, and events without an axes can reach all children.",
+        "files": [
+          {
+            "path": "lib/matplotlib/artist.py",
+            "content": "class Artist:\n    def pick(self, mouseevent):\n        \"\"\"\n        call signature::\n\n          pick(mouseevent)\n\n        each child artist will fire a pick event if *mouseevent* is over\n        the artist and the artist has picker set\n        \"\"\"\n        # Pick self\n        if self.pickable():\n            picker = self.get_picker()\n            if six.callable(picker):\n                inside, prop = picker(self, mouseevent)\n            else:\n                inside, prop = self.contains(mouseevent)\n            if inside:\n                self.figure.canvas.pick_event(mouseevent, self, **prop)\n\n        # Pick children\n        for a in self.get_children():\n            # make sure the event happened in the same axes\n            ax = getattr(a, 'axes', None)\n            if mouseevent.inaxes is None or ax is None or \\\n                    mouseevent.inaxes == ax:\n                # we need to check if mouseevent.inaxes is None\n                # because some objects associated with an axes (e.g., a\n                # tick label) can be outside the bounding box of the\n                # axes and inaxes will be None\n                # also check that ax is None so that it traverse objects\n                # which do no have an axes property but children might\n                a.pick(mouseevent)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-pydata__xarray-310",
+    "source": "SWR-Bench",
+    "task_id": "pydata__xarray-310",
+    "revision": "d5115cb1947b0679cc9998665a71f5d85e260623",
+    "faulty": {
+      "request": {
+        "description": "Split a CF netCDF time unit string of the form \"UNIT since DATE\" into the unit and reference date, allowing surrounding whitespace. Report invalid time-unit strings with ValueError.",
+        "files": [
+          {
+            "path": "xray/conventions.py",
+            "content": "import re\n\n\ndef _unpack_netcdf_time_units(units):\n    # CF datetime units follow the format: \"UNIT since DATE\"\n    # this parses out the unit and date allowing for extraneous\n    # whitespace.\n    matches = re.match('\\s*(\\S+)\\s+since\\s+(.+)\\s*', units).groups()\n    if not matches:\n        raise ValueError('invalid time units: %s' % units)\n    delta, ref_date = matches\n    return delta, ref_date\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "xray/conventions.py",
+          "category": "correctness",
+          "line": 8,
+          "description": "The greedy date capture leaves trailing whitespace in the parsed reference date.",
+          "match_terms": [
+            "trailing whitespace",
+            "trailing spaces",
+            "date is not stripped",
+            "whitespace in the date"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Split a CF netCDF time unit string of the form \"UNIT since DATE\" into the unit and reference date, allowing surrounding whitespace. Report invalid time-unit strings with ValueError.",
+        "files": [
+          {
+            "path": "xray/conventions.py",
+            "content": "import re\n\n\ndef _unpack_netcdf_time_units(units):\n    # CF datetime units follow the format: \"UNIT since DATE\"\n    # this parses out the unit and date allowing for extraneous\n    # whitespace.\n    matches = re.match('(.+) since (.+)', units)\n    if not matches:\n        raise ValueError('invalid time units: %s' % units)\n    delta_units, ref_date = [s.strip() for s in matches.groups()]\n    return delta_units, ref_date\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

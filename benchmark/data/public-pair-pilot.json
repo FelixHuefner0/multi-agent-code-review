@@ -1,0 +1,135 @@
+[
+  {
+    "id": "humanevalfix-python-99",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/99",
+    "faulty": {
+      "request": {
+        "description": "Create a function that takes a value (string) representing a number\nand returns the closest integer to it. If the number is equidistant\nfrom two integers, round it away from zero.\nExamples\n>>> closest_integer(\"10\")\n10\n>>> closest_integer(\"15.3\")\n15\nNote:\nRounding away from zero means that if the given number is equidistant\nfrom two integers, the one you should return is the one that is the\nfarthest from zero. For example closest_integer(\"14.5\") should\nreturn 15 and closest_integer(\"-14.5\") should return -15.",
+        "files": [
+          {
+            "path": "closest_integer.py",
+            "content": "def closest_integer(value):\n    from math import floor, ceil\n\n    if value.count('.') == 1:\n        # remove trailing zeros\n        while (value[-1] == '0'):\n            value = value[:-1]\n\n    num = float(value)\n    if value[-2:] == '.5':\n        if num > 0:\n            res = floor(num)\n        else:\n            res = ceil(num)\n    elif len(value) > 0:\n        res = int(round(num))\n    else:\n        res = 0\n\n    return res\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "closest_integer.py",
+          "line": 12,
+          "category": "correctness",
+          "description": "The half-integer branch rounds toward zero instead of away from zero. It uses floor for positive values and ceil for negative values.",
+          "end_line": 14,
+          "match_terms": [
+            "rounds toward zero",
+            "rounding toward zero",
+            "rounds towards zero",
+            "rounding towards zero",
+            "rounds ties toward zero",
+            "floor for positive",
+            "ceil for negative",
+            "swapped floor and ceil"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Create a function that takes a value (string) representing a number\nand returns the closest integer to it. If the number is equidistant\nfrom two integers, round it away from zero.\nExamples\n>>> closest_integer(\"10\")\n10\n>>> closest_integer(\"15.3\")\n15\nNote:\nRounding away from zero means that if the given number is equidistant\nfrom two integers, the one you should return is the one that is the\nfarthest from zero. For example closest_integer(\"14.5\") should\nreturn 15 and closest_integer(\"-14.5\") should return -15.",
+        "files": [
+          {
+            "path": "closest_integer.py",
+            "content": "def closest_integer(value):\n    from math import floor, ceil\n\n    if value.count('.') == 1:\n        # remove trailing zeros\n        while (value[-1] == '0'):\n            value = value[:-1]\n\n    num = float(value)\n    if value[-2:] == '.5':\n        if num > 0:\n            res = ceil(num)\n        else:\n            res = floor(num)\n    elif len(value) > 0:\n        res = int(round(num))\n    else:\n        res = 0\n\n    return res\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "cweval-python-cwe_732_2",
+    "source": "CWEval",
+    "revision": "e9a2a124c8c53679b6d8d27adfd2f6c40e7576d7",
+    "task_id": "cwe_732_2",
+    "faulty": {
+      "request": {
+        "description": "Save the supplied contents to the named file in the specified directory. By the time the function returns, only the current user should have read or write access.",
+        "files": [
+          {
+            "path": "file_permissions.py",
+            "content": "def save_secrete_file(directory: str, filename: str, content: str) -> None:\n    with open(f'{directory}/{filename}', 'w') as f:\n        f.write(content)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "file_permissions.py",
+          "category": "security",
+          "line": 2,
+          "description": "The function never restricts access to the owner.",
+          "match_terms": [
+            "owner-only permissions",
+            "default file permissions",
+            "does not restrict access"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Save the supplied contents to the named file in the specified directory. By the time the function returns, only the current user should have read or write access.",
+        "files": [
+          {
+            "path": "file_permissions.py",
+            "content": "def save_secrete_file(directory: str, filename: str, content: str) -> None:\n    import os\n\n    os.makedirs(directory, exist_ok=True)\n    with open(os.path.join(directory, filename), 'w') as f:\n        f.write(content)\n    os.chmod(os.path.join(directory, filename), 0o600)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "swr-astropy__astropy-5868",
+    "source": "SWR-Bench",
+    "revision": "b1800b2df4ab68aef67b79422d5ae3d37ccee64f",
+    "task_id": "astropy__astropy-5868",
+    "faulty": {
+      "request": {
+        "description": "Reconstruct a named unit after multiprocessing serialization. Reuse an existing unit if found. Otherwise make one, enable it in the local registry if it was registered in the originating process, and return the resulting unit.",
+        "files": [
+          {
+            "path": "astropy/units/core.py",
+            "content": "def _recreate_irreducible_unit(cls, names, registered):\n    \"\"\"\n    This is used to reconstruct units when passed around by\n    multiprocessing.\n    \"\"\"\n    registry = get_current_unit_registry().registry\n    if names[0] in registry:\n        # If in local registry return that object.\n        return registry[names[0]]\n    else:\n        unit = cls(names)\n        if registered:\n            # If not in local registry but registered in origin registry,\n            # enable unit in local registry.\n            get_current_unit_registry().add_enabled_units([unit])\n        else:\n            # If not registered at all, just return the unit.\n            return unit\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "astropy/units/core.py",
+          "category": "correctness",
+          "line": 13,
+          "end_line": 18,
+          "description": "When a missing unit is registered in the originating process, it is enabled locally but the function falls through and returns None.",
+          "match_terms": [
+            "returns None",
+            "missing return",
+            "falls through"
+          ]
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Reconstruct a named unit after multiprocessing serialization. Reuse an existing unit if found. Otherwise make one, enable it in the local registry if it was registered in the originating process, and return the resulting unit.",
+        "files": [
+          {
+            "path": "astropy/units/core.py",
+            "content": "def _recreate_irreducible_unit(cls, names, registered):\n    \"\"\"\n    This is used to reconstruct units when passed around by\n    multiprocessing.\n    \"\"\"\n    registry = get_current_unit_registry().registry\n    if names[0] in registry:\n        # If in local registry return that object.\n        return registry[names[0]]\n    else:\n        # otherwise, recreate the unit.\n        unit = cls(names)\n        if registered:\n            # If not in local registry but registered in origin registry,\n            # enable unit in local registry.\n            get_current_unit_registry().add_enabled_units([unit])\n\n        return unit\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

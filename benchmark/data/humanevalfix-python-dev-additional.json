@@ -1,0 +1,113 @@
+[
+  {
+    "id": "humanevalfix-python-125",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/125",
+    "faulty": {
+      "request": {
+        "description": "Given a string of words, return a list of words split on whitespace, if no whitespaces exists in the text you\nshould split on commas ',' if no commas exists you should return the number of lower-case letters with odd order in the\nalphabet, ord('a') = 0, ord('b') = 1, ... ord('z') = 25\nExamples\nsplit_words(\"Hello world!\") ➞ [\"Hello\", \"world!\"]\nsplit_words(\"Hello,world!\") ➞ [\"Hello\", \"world!\"]\nsplit_words(\"abcdef\") == 3",
+        "files": [
+          {
+            "path": "split_words.py",
+            "content": "def split_words(txt):\n    if \" \" in txt:\n        return txt.split()\n    elif \",\" in txt:\n        return txt.replace(' ',',').split()\n    else:\n        return len([i for i in txt if i.islower() and ord(i)%2 == 0])\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "split_words.py",
+          "line": 5,
+          "category": "correctness",
+          "description": "The replacement changes spaces to commas instead of commas to spaces. The comma branch leaves comma-separated words unsplit."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a string of words, return a list of words split on whitespace, if no whitespaces exists in the text you\nshould split on commas ',' if no commas exists you should return the number of lower-case letters with odd order in the\nalphabet, ord('a') = 0, ord('b') = 1, ... ord('z') = 25\nExamples\nsplit_words(\"Hello world!\") ➞ [\"Hello\", \"world!\"]\nsplit_words(\"Hello,world!\") ➞ [\"Hello\", \"world!\"]\nsplit_words(\"abcdef\") == 3",
+        "files": [
+          {
+            "path": "split_words.py",
+            "content": "def split_words(txt):\n    if \" \" in txt:\n        return txt.split()\n    elif \",\" in txt:\n        return txt.replace(',',' ').split()\n    else:\n        return len([i for i in txt if i.islower() and ord(i)%2 == 0])\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-104",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/104",
+    "faulty": {
+      "request": {
+        "description": "Given a list of positive integers x. return a sorted list of all\nelements that hasn't any even digit.\nNote: Returned list should be sorted in increasing order.\nFor example:\n>>> unique_digits([15, 33, 1422, 1])\n[1, 15, 33]\n>>> unique_digits([152, 323, 1422, 10])\n[]",
+        "files": [
+          {
+            "path": "unique_digits.py",
+            "content": "def unique_digits(x):\n    odd_digit_elements = []\n    for j, i in enumerate(x):\n        if all (int(c) % 2 == 1 for c in str(i)):\n            odd_digit_elements.append(i)\n            odd_digit_elements.append(j)\n    return sorted(odd_digit_elements)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "unique_digits.py",
+          "line": 6,
+          "category": "correctness",
+          "description": "The loop appends the input index after each qualifying value. The index is not an input value selected by the all-odd-digit predicate."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a list of positive integers x. return a sorted list of all\nelements that hasn't any even digit.\nNote: Returned list should be sorted in increasing order.\nFor example:\n>>> unique_digits([15, 33, 1422, 1])\n[1, 15, 33]\n>>> unique_digits([152, 323, 1422, 10])\n[]",
+        "files": [
+          {
+            "path": "unique_digits.py",
+            "content": "def unique_digits(x):\n    odd_digit_elements = []\n    for i in x:\n        if all (int(c) % 2 == 1 for c in str(i)):\n            odd_digit_elements.append(i)\n    return sorted(odd_digit_elements)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-163",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/163",
+    "faulty": {
+      "request": {
+        "description": "Given two positive integers a and b, return the even digits between a\nand b, in ascending order.\nFor example:\ngenerate_integers(2, 8) => [2, 4, 6, 8]\ngenerate_integers(8, 2) => [2, 4, 6, 8]\ngenerate_integers(10, 14) => []",
+        "files": [
+          {
+            "path": "generate_integers.py",
+            "content": "def generate_integers(a, b):\n    lower = max(2, min(a, b))\n    upper = min(8, max(a, b))\n\n    return [i for i in range(lower, upper) if i % 2 == 0]\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "generate_integers.py",
+          "line": 5,
+          "category": "correctness",
+          "description": "The exclusive stop of range omits the upper bound even when it is an eligible even digit."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given two positive integers a and b, return the even digits between a\nand b, in ascending order.\nFor example:\ngenerate_integers(2, 8) => [2, 4, 6, 8]\ngenerate_integers(8, 2) => [2, 4, 6, 8]\ngenerate_integers(10, 14) => []",
+        "files": [
+          {
+            "path": "generate_integers.py",
+            "content": "def generate_integers(a, b):\n    lower = max(2, min(a, b))\n    upper = min(8, max(a, b))\n\n    return [i for i in range(lower, upper+1) if i % 2 == 0]\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

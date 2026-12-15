@@ -1,0 +1,705 @@
+[
+  {
+    "id": "humanevalfix-python-156",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/156",
+    "faulty": {
+      "request": {
+        "description": "Given a positive integer, obtain its roman numeral equivalent as a string,\nand return it in lowercase.\nRestrictions: 1 <= num <= 1000\nExamples:\n>>> int_to_mini_roman(19) == 'xix'\n>>> int_to_mini_roman(152) == 'clii'\n>>> int_to_mini_roman(426) == 'cdxxvi'",
+        "files": [
+          {
+            "path": "int_to_mini_roman.py",
+            "content": "def int_to_mini_roman(number):\n    num = [1, 4, 5, 9, 10, 40, 50, 90,  \n           100, 400, 500, 900, 1000] \n    sym = [\"I\", \"IV\", \"V\", \"IX\", \"X\", \"XL\",  \n           \"L\", \"XC\", \"C\", \"CD\", \"D\", \"CM\", \"M\"] \n    i = 12\n    res = ''\n    while number: \n        div = number // num[i] \n        number %= num[i] \n        while div: \n            res += sym[i]\n        i -= 1\n    return res.lower()\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "int_to_mini_roman.py",
+          "line": 11,
+          "category": "correctness",
+          "description": "The inner Roman-numeral loop never decrements div. Once div is positive it repeatedly appends the same symbol without terminating."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a positive integer, obtain its roman numeral equivalent as a string,\nand return it in lowercase.\nRestrictions: 1 <= num <= 1000\nExamples:\n>>> int_to_mini_roman(19) == 'xix'\n>>> int_to_mini_roman(152) == 'clii'\n>>> int_to_mini_roman(426) == 'cdxxvi'",
+        "files": [
+          {
+            "path": "int_to_mini_roman.py",
+            "content": "def int_to_mini_roman(number):\n    num = [1, 4, 5, 9, 10, 40, 50, 90,  \n           100, 400, 500, 900, 1000] \n    sym = [\"I\", \"IV\", \"V\", \"IX\", \"X\", \"XL\",  \n           \"L\", \"XC\", \"C\", \"CD\", \"D\", \"CM\", \"M\"] \n    i = 12\n    res = ''\n    while number: \n        div = number // num[i] \n        number %= num[i] \n        while div: \n            res += sym[i] \n            div -= 1\n        i -= 1\n    return res.lower()\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-151",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/151",
+    "faulty": {
+      "request": {
+        "description": "Given a list of numbers, return the sum of squares of the numbers\nin the list that are odd. Ignore numbers that are negative or not integers.\ndouble_the_difference([1, 3, 2, 0]) == 1 + 9 + 0 + 0 = 10\ndouble_the_difference([-1, -2, 0]) == 0\ndouble_the_difference([9, -2]) == 81\ndouble_the_difference([0]) == 0\nIf the input list is empty, return 0.",
+        "files": [
+          {
+            "path": "double_the_difference.py",
+            "content": "def double_the_difference(lst):\n    return sum([i**2 for i in lst if i > 0 and \".\" not in str(i)])\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "double_the_difference.py",
+          "line": 2,
+          "category": "correctness",
+          "description": "The filter omits the oddness check, so the sum includes squares of positive even integers."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a list of numbers, return the sum of squares of the numbers\nin the list that are odd. Ignore numbers that are negative or not integers.\ndouble_the_difference([1, 3, 2, 0]) == 1 + 9 + 0 + 0 = 10\ndouble_the_difference([-1, -2, 0]) == 0\ndouble_the_difference([9, -2]) == 81\ndouble_the_difference([0]) == 0\nIf the input list is empty, return 0.",
+        "files": [
+          {
+            "path": "double_the_difference.py",
+            "content": "def double_the_difference(lst):\n    return sum([i**2 for i in lst if i > 0 and i%2!=0 and \".\" not in str(i)])\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-131",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/131",
+    "faulty": {
+      "request": {
+        "description": "Given a positive integer n, return the product of the odd digits.\nReturn 0 if all digits are even.\nFor example:\ndigits(1)  == 1\ndigits(4)  == 0\ndigits(235) == 15",
+        "files": [
+          {
+            "path": "digits.py",
+            "content": "def digits(n):\n    product = 1\n    odd_count = 0\n    for digit in str(n):\n        int_digit = int(digit)\n        if int_digit%2 == 1:\n            product*= product*int_digit\n            odd_count+=1\n    if odd_count ==0:\n        return 0\n    else:\n        return product\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "digits.py",
+          "line": 7,
+          "category": "correctness",
+          "description": "The update multiplies by the accumulated product again, effectively squaring it before multiplying by the new odd digit."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a positive integer n, return the product of the odd digits.\nReturn 0 if all digits are even.\nFor example:\ndigits(1)  == 1\ndigits(4)  == 0\ndigits(235) == 15",
+        "files": [
+          {
+            "path": "digits.py",
+            "content": "def digits(n):\n    product = 1\n    odd_count = 0\n    for digit in str(n):\n        int_digit = int(digit)\n        if int_digit%2 == 1:\n            product= product*int_digit\n            odd_count+=1\n    if odd_count ==0:\n        return 0\n    else:\n        return product\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-122",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/122",
+    "faulty": {
+      "request": {
+        "description": "Given a non-empty array of integers arr and an integer k, return\nthe sum of the elements with at most two digits from the first k elements of arr.\nExample:\nInput: arr = [111,21,3,4000,5,6,7,8,9], k = 4\nOutput: 24 # sum of 21 + 3\nConstraints:\n1. 1 <= len(arr) <= 100\n2. 1 <= k <= len(arr)",
+        "files": [
+          {
+            "path": "add_elements.py",
+            "content": "def add_elements(arr, k):\n    return sum(elem for elem in arr if len(str(elem)) <= 2)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "add_elements.py",
+          "line": 2,
+          "category": "correctness",
+          "description": "The sum iterates over the entire input instead of the first k elements, so qualifying values beyond the prefix are counted."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given a non-empty array of integers arr and an integer k, return\nthe sum of the elements with at most two digits from the first k elements of arr.\nExample:\nInput: arr = [111,21,3,4000,5,6,7,8,9], k = 4\nOutput: 24 # sum of 21 + 3\nConstraints:\n1. 1 <= len(arr) <= 100\n2. 1 <= k <= len(arr)",
+        "files": [
+          {
+            "path": "add_elements.py",
+            "content": "def add_elements(arr, k):\n    return sum(elem for elem in arr[:k] if len(str(elem)) <= 2)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-79",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/79",
+    "faulty": {
+      "request": {
+        "description": "You will be given a number in decimal form and your task is to convert it to\nbinary format. The function should return a string, with each character representing a binary\nnumber. Each character in the string will be '0' or '1'.\nThere will be an extra couple of characters 'db' at the beginning and at the end of the string.\nThe extra characters are there to help with the format.\nExamples:\ndecimal_to_binary(15)   # returns \"db1111db\"\ndecimal_to_binary(32)   # returns \"db100000db\"",
+        "files": [
+          {
+            "path": "decimal_to_binary.py",
+            "content": "def decimal_to_binary(decimal):\n    return \"db\" + bin(decimal)[2:] + \"d\"\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "decimal_to_binary.py",
+          "line": 2,
+          "category": "correctness",
+          "description": "The binary wrapper ends in d instead of the required db suffix."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "You will be given a number in decimal form and your task is to convert it to\nbinary format. The function should return a string, with each character representing a binary\nnumber. Each character in the string will be '0' or '1'.\nThere will be an extra couple of characters 'db' at the beginning and at the end of the string.\nThe extra characters are there to help with the format.\nExamples:\ndecimal_to_binary(15)   # returns \"db1111db\"\ndecimal_to_binary(32)   # returns \"db100000db\"",
+        "files": [
+          {
+            "path": "decimal_to_binary.py",
+            "content": "def decimal_to_binary(decimal):\n    return \"db\" + bin(decimal)[2:] + \"db\"\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-119",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/119",
+    "faulty": {
+      "request": {
+        "description": "You are given a list of two strings, both strings consist of open\nparentheses '(' or close parentheses ')' only.\nYour job is to check if it is possible to concatenate the two strings in\nsome order, that the resulting string will be good.\nA string S is considered to be good if and only if all parentheses in S\nare balanced. For example: the string '(())()' is good, while the string\n'())' is not.\nReturn 'Yes' if there's a way to make a good string, and return 'No' otherwise.\nExamples:\nmatch_parens(['()(', ')']) == 'Yes'\nmatch_parens([')', ')']) == 'No'",
+        "files": [
+          {
+            "path": "match_parens.py",
+            "content": "def match_parens(lst):\n    def check(s):\n        val = 0\n        for i in s:\n            if i == '(':\n                val = val + 1\n            else:\n                val = val - 1\n            if val < 0:\n                return False\n        return True if val == 0 else False\n\n    S1 = lst[0] + lst[1]\n    S2 = lst[1] + lst[0]\n    return 'yes' if check(S1) or check(S2) else 'no'\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "match_parens.py",
+          "line": 15,
+          "category": "correctness",
+          "description": "The result uses lowercase yes and no instead of the exact strings Yes and No."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "You are given a list of two strings, both strings consist of open\nparentheses '(' or close parentheses ')' only.\nYour job is to check if it is possible to concatenate the two strings in\nsome order, that the resulting string will be good.\nA string S is considered to be good if and only if all parentheses in S\nare balanced. For example: the string '(())()' is good, while the string\n'())' is not.\nReturn 'Yes' if there's a way to make a good string, and return 'No' otherwise.\nExamples:\nmatch_parens(['()(', ')']) == 'Yes'\nmatch_parens([')', ')']) == 'No'",
+        "files": [
+          {
+            "path": "match_parens.py",
+            "content": "def match_parens(lst):\n    def check(s):\n        val = 0\n        for i in s:\n            if i == '(':\n                val = val + 1\n            else:\n                val = val - 1\n            if val < 0:\n                return False\n        return True if val == 0 else False\n\n    S1 = lst[0] + lst[1]\n    S2 = lst[1] + lst[0]\n    return 'Yes' if check(S1) or check(S2) else 'No'\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-9",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/9",
+    "faulty": {
+      "request": {
+        "description": "From a given list of integers, generate a list of rolling maximum element found until given moment\nin the sequence.\n>>> rolling_max([1, 2, 3, 2, 3, 4, 2])\n[1, 2, 3, 3, 3, 4, 4]",
+        "files": [
+          {
+            "path": "rolling_max.py",
+            "content": "from typing import List, Tuple\n\n\ndef rolling_max(numbers: List[int]) -> List[int]:\n    running_max = None\n    result = []\n\n    for n in numbers:\n        if running_max is None:\n            running_max = n\n        else:\n            running_max = max(numbers)\n\n        result.append(running_max)\n\n    return result\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "rolling_max.py",
+          "line": 12,
+          "category": "correctness",
+          "description": "After the first element, the function takes the maximum of the whole input, allowing later values to leak into earlier prefix maxima."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "From a given list of integers, generate a list of rolling maximum element found until given moment\nin the sequence.\n>>> rolling_max([1, 2, 3, 2, 3, 4, 2])\n[1, 2, 3, 3, 3, 4, 4]",
+        "files": [
+          {
+            "path": "rolling_max.py",
+            "content": "from typing import List, Tuple\n\n\ndef rolling_max(numbers: List[int]) -> List[int]:\n    running_max = None\n    result = []\n\n    for n in numbers:\n        if running_max is None:\n            running_max = n\n        else:\n            running_max = max(running_max, n)\n\n        result.append(running_max)\n\n    return result\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-50",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/50",
+    "faulty": {
+      "request": {
+        "description": "takes as input string encoded with encode_shift function. Returns decoded string.",
+        "files": [
+          {
+            "path": "decode_shift.py",
+            "content": "def encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(ch)) for ch in s])\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "decode_shift.py",
+          "line": 9,
+          "category": "correctness",
+          "description": "The decoder adds the encoded character code instead of the constant code for a, so the inverse modular shift produces the wrong characters."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "takes as input string encoded with encode_shift function. Returns decoded string.",
+        "files": [
+          {
+            "path": "decode_shift.py",
+            "content": "def encode_shift(s: str):\n    \"\"\"\n    returns encoded string by shifting every character by 5 in the alphabet.\n    \"\"\"\n    return \"\".join([chr(((ord(ch) + 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n\n\ndef decode_shift(s: str):\n    return \"\".join([chr(((ord(ch) - 5 - ord(\"a\")) % 26) + ord(\"a\")) for ch in s])\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-106",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/106",
+    "faulty": {
+      "request": {
+        "description": "Implement the function f that takes n as a parameter,\nand returns a list of size n, such that the value of the element at index i is the factorial of i if i is even\nor the sum of numbers from 1 to i otherwise.\ni starts from 1.\nthe factorial of i is the multiplication of the numbers from 1 to i (1 * 2 * ... * i).\nExample:\nf(5) == [1, 2, 6, 24, 15]",
+        "files": [
+          {
+            "path": "f.py",
+            "content": "def f(n):\n    ret = []\n    for i in range(1,n+1):\n        if i%2 == 0:\n            x = 1\n            for j in range(1,i+1): x *= i\n            ret += [x]\n        else:\n            x = 0\n            for j in range(1,i+1): x += j\n            ret += [x]\n    return ret\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "f.py",
+          "line": 6,
+          "category": "correctness",
+          "description": "The factorial branch multiplies by the outer index i on every iteration instead of the changing factor j."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Implement the function f that takes n as a parameter,\nand returns a list of size n, such that the value of the element at index i is the factorial of i if i is even\nor the sum of numbers from 1 to i otherwise.\ni starts from 1.\nthe factorial of i is the multiplication of the numbers from 1 to i (1 * 2 * ... * i).\nExample:\nf(5) == [1, 2, 6, 24, 15]",
+        "files": [
+          {
+            "path": "f.py",
+            "content": "def f(n):\n    ret = []\n    for i in range(1,n+1):\n        if i%2 == 0:\n            x = 1\n            for j in range(1,i+1): x *= j\n            ret += [x]\n        else:\n            x = 0\n            for j in range(1,i+1): x += j\n            ret += [x]\n    return ret\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-105",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/105",
+    "faulty": {
+      "request": {
+        "description": "Given an array of integers, sort the integers that are between 1 and 9 inclusive,\nreverse the resulting array, and then replace each digit by its corresponding name from\n\"One\", \"Two\", \"Three\", \"Four\", \"Five\", \"Six\", \"Seven\", \"Eight\", \"Nine\".\nFor example:\narr = [2, 1, 1, 4, 5, 8, 2, 3]\n-> sort arr -> [1, 1, 2, 2, 3, 4, 5, 8]\n-> reverse arr -> [8, 5, 4, 3, 2, 2, 1, 1]\nreturn [\"Eight\", \"Five\", \"Four\", \"Three\", \"Two\", \"Two\", \"One\", \"One\"]\nIf the array is empty, return an empty array:\narr = []\nreturn []\nIf the array has any strange number ignore it:\narr = [1, -1 , 55]\n-> sort arr -> [-1, 1, 55]\n-> reverse arr -> [55, 1, -1]\nreturn = ['One']",
+        "files": [
+          {
+            "path": "by_length.py",
+            "content": "def by_length(arr):\n    dic = {\n        1: \"One\",\n        2: \"Two\",\n        3: \"Three\",\n        4: \"Four\",\n        5: \"Five\",\n        6: \"Six\",\n        7: \"Seven\",\n        8: \"Eight\",\n        9: \"Nine\",\n    }\n    sorted_arr = sorted(arr)\n    new_arr = []\n    for var in sorted_arr:\n        try:\n            new_arr.append(dic[var])\n        except:\n            pass\n    return new_arr\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "by_length.py",
+          "line": 13,
+          "category": "correctness",
+          "description": "The function sorts digits in ascending order and never reverses them, so digit names arrive in the wrong order."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Given an array of integers, sort the integers that are between 1 and 9 inclusive,\nreverse the resulting array, and then replace each digit by its corresponding name from\n\"One\", \"Two\", \"Three\", \"Four\", \"Five\", \"Six\", \"Seven\", \"Eight\", \"Nine\".\nFor example:\narr = [2, 1, 1, 4, 5, 8, 2, 3]\n-> sort arr -> [1, 1, 2, 2, 3, 4, 5, 8]\n-> reverse arr -> [8, 5, 4, 3, 2, 2, 1, 1]\nreturn [\"Eight\", \"Five\", \"Four\", \"Three\", \"Two\", \"Two\", \"One\", \"One\"]\nIf the array is empty, return an empty array:\narr = []\nreturn []\nIf the array has any strange number ignore it:\narr = [1, -1 , 55]\n-> sort arr -> [-1, 1, 55]\n-> reverse arr -> [55, 1, -1]\nreturn = ['One']",
+        "files": [
+          {
+            "path": "by_length.py",
+            "content": "def by_length(arr):\n    dic = {\n        1: \"One\",\n        2: \"Two\",\n        3: \"Three\",\n        4: \"Four\",\n        5: \"Five\",\n        6: \"Six\",\n        7: \"Seven\",\n        8: \"Eight\",\n        9: \"Nine\",\n    }\n    sorted_arr = sorted(arr, reverse=True)\n    new_arr = []\n    for var in sorted_arr:\n        try:\n            new_arr.append(dic[var])\n        except:\n            pass\n    return new_arr\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-12",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/12",
+    "faulty": {
+      "request": {
+        "description": "Out of list of strings, return the longest one. Return the first one in case of multiple\nstrings of the same length. Return None in case the input list is empty.\n>>> longest([])\n>>> longest(['a', 'b', 'c'])\n'a'\n>>> longest(['a', 'bb', 'ccc'])\n'ccc'",
+        "files": [
+          {
+            "path": "longest.py",
+            "content": "from typing import List, Optional\n\n\ndef longest(strings: List[str]) -> Optional[str]:\n    if not strings:\n        return None\n\n    maxlen = max(len(x) for x in strings)\n    for s in strings:\n        if len(s) > maxlen:\n            return s\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "longest.py",
+          "line": 10,
+          "category": "correctness",
+          "description": "The selection requires a string to be longer than the already computed maximum. No string qualifies, so a nonempty input returns None."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Out of list of strings, return the longest one. Return the first one in case of multiple\nstrings of the same length. Return None in case the input list is empty.\n>>> longest([])\n>>> longest(['a', 'b', 'c'])\n'a'\n>>> longest(['a', 'bb', 'ccc'])\n'ccc'",
+        "files": [
+          {
+            "path": "longest.py",
+            "content": "from typing import List, Optional\n\n\ndef longest(strings: List[str]) -> Optional[str]:\n    if not strings:\n        return None\n\n    maxlen = max(len(x) for x in strings)\n    for s in strings:\n        if len(s) == maxlen:\n            return s\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-15",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/15",
+    "faulty": {
+      "request": {
+        "description": "Return a string containing space-delimited numbers starting from 0 upto n inclusive.\n>>> string_sequence(0)\n'0'\n>>> string_sequence(5)\n'0 1 2 3 4 5'",
+        "files": [
+          {
+            "path": "string_sequence.py",
+            "content": "def string_sequence(n: int) -> str:\n    return ' '.join([str(x) for x in range(n)])\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "string_sequence.py",
+          "line": 2,
+          "category": "correctness",
+          "description": "The exclusive stop of range(n) omits n from the output, which also makes the zero case return an empty string."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Return a string containing space-delimited numbers starting from 0 upto n inclusive.\n>>> string_sequence(0)\n'0'\n>>> string_sequence(5)\n'0 1 2 3 4 5'",
+        "files": [
+          {
+            "path": "string_sequence.py",
+            "content": "def string_sequence(n: int) -> str:\n    return ' '.join([str(x) for x in range(n + 1)])\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-153",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/153",
+    "faulty": {
+      "request": {
+        "description": "You will be given the name of a class (a string) and a list of extensions.\nThe extensions are to be used to load additional classes to the class. The\nstrength of the extension is as follows: Let CAP be the number of the uppercase\nletters in the extension's name, and let SM be the number of lowercase letters\nin the extension's name, the strength is given by the fraction CAP - SM.\nYou should find the strongest extension and return a string in this\nformat: ClassName.StrongestExtensionName.\nIf there are two or more extensions with the same strength, you should\nchoose the one that comes first in the list.\nFor example, if you are given \"Slices\" as the class and a list of the\nextensions: ['SErviNGSliCes', 'Cheese', 'StuFfed'] then you should\nreturn 'Slices.SErviNGSliCes' since 'SErviNGSliCes' is the strongest extension\n(its strength is -1).\nExample:\nfor Strongest_Extension('my_class', ['AA', 'Be', 'CC']) == 'my_class.AA'",
+        "files": [
+          {
+            "path": "Strongest_Extension.py",
+            "content": "def Strongest_Extension(class_name, extensions):\n    strong = extensions[0]\n    my_val = len([x for x in extensions[0] if x.isalpha() and x.isupper()]) - len([x for x in extensions[0] if x.isalpha() and x.islower()])\n    for s in extensions:\n        val = len([x for x in s if x.isalpha() and x.isupper()]) - len([x for x in s if x.isalpha() and x.islower()])\n        if val > my_val:\n            strong = s\n            my_val = val\n\n    ans = class_name + strong\n    return ans\n\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "Strongest_Extension.py",
+          "line": 10,
+          "category": "correctness",
+          "description": "The output concatenates the class and extension names without the required dot separator."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "You will be given the name of a class (a string) and a list of extensions.\nThe extensions are to be used to load additional classes to the class. The\nstrength of the extension is as follows: Let CAP be the number of the uppercase\nletters in the extension's name, and let SM be the number of lowercase letters\nin the extension's name, the strength is given by the fraction CAP - SM.\nYou should find the strongest extension and return a string in this\nformat: ClassName.StrongestExtensionName.\nIf there are two or more extensions with the same strength, you should\nchoose the one that comes first in the list.\nFor example, if you are given \"Slices\" as the class and a list of the\nextensions: ['SErviNGSliCes', 'Cheese', 'StuFfed'] then you should\nreturn 'Slices.SErviNGSliCes' since 'SErviNGSliCes' is the strongest extension\n(its strength is -1).\nExample:\nfor Strongest_Extension('my_class', ['AA', 'Be', 'CC']) == 'my_class.AA'",
+        "files": [
+          {
+            "path": "Strongest_Extension.py",
+            "content": "def Strongest_Extension(class_name, extensions):\n    strong = extensions[0]\n    my_val = len([x for x in extensions[0] if x.isalpha() and x.isupper()]) - len([x for x in extensions[0] if x.isalpha() and x.islower()])\n    for s in extensions:\n        val = len([x for x in s if x.isalpha() and x.isupper()]) - len([x for x in s if x.isalpha() and x.islower()])\n        if val > my_val:\n            strong = s\n            my_val = val\n\n    ans = class_name + \".\" + strong\n    return ans\n\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-7",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/7",
+    "faulty": {
+      "request": {
+        "description": "Filter an input list of strings only for ones that contain given substring\n>>> filter_by_substring([], 'a')\n[]\n>>> filter_by_substring(['abc', 'bacd', 'cde', 'array'], 'a')\n['abc', 'bacd', 'array']",
+        "files": [
+          {
+            "path": "filter_by_substring.py",
+            "content": "from typing import List\n\n\ndef filter_by_substring(strings: List[str], substring: str) -> List[str]:\n    return [x for x in strings if x in substring]\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "filter_by_substring.py",
+          "line": 5,
+          "category": "correctness",
+          "description": "The membership test is reversed and checks whether each full input string is inside the search substring rather than the other way around."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Filter an input list of strings only for ones that contain given substring\n>>> filter_by_substring([], 'a')\n[]\n>>> filter_by_substring(['abc', 'bacd', 'cde', 'array'], 'a')\n['abc', 'bacd', 'array']",
+        "files": [
+          {
+            "path": "filter_by_substring.py",
+            "content": "from typing import List\n\n\ndef filter_by_substring(strings: List[str], substring: str) -> List[str]:\n    return [x for x in strings if substring in x]\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-97",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/97",
+    "faulty": {
+      "request": {
+        "description": "Complete the function that takes two integers and returns\nthe product of their unit digits.\nAssume the input is always valid.\nExamples:\nmultiply(148, 412) should return 16.\nmultiply(19, 28) should return 72.\nmultiply(2020, 1851) should return 0.\nmultiply(14,-15) should return 20.",
+        "files": [
+          {
+            "path": "multiply.py",
+            "content": "def multiply(a, b):\n    return abs(a % 10) * abs(b % 10) * a * b\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "multiply.py",
+          "line": 2,
+          "category": "correctness",
+          "description": "The result multiplies the product of the unit digits by both full input values, adding unwanted factors."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Complete the function that takes two integers and returns\nthe product of their unit digits.\nAssume the input is always valid.\nExamples:\nmultiply(148, 412) should return 16.\nmultiply(19, 28) should return 72.\nmultiply(2020, 1851) should return 0.\nmultiply(14,-15) should return 20.",
+        "files": [
+          {
+            "path": "multiply.py",
+            "content": "def multiply(a, b):\n    return abs(a % 10) * abs(b % 10)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-145",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/145",
+    "faulty": {
+      "request": {
+        "description": "Write a function which sorts the given list of integers\nin ascending order according to the sum of their digits.\nNote: if there are several items with similar sum of their digits,\norder them based on their index in original list.\nFor example:\n>>> order_by_points([1, 11, -1, -11, -12]) == [-1, -11, 1, -12, 11]\n>>> order_by_points([]) == []",
+        "files": [
+          {
+            "path": "order_by_points.py",
+            "content": "def order_by_points(nums):\n    def digits_sum(n):\n        neg = 1\n        if n < 0: n, neg = -1 * n, -1 + n \n        n = [int(i) for i in str(n)]\n        n[0] = n[0] * neg\n        return sum(n)\n    return sorted(nums, key=digits_sum)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "order_by_points.py",
+          "line": 4,
+          "category": "correctness",
+          "description": "For a negative number the sign factor is computed as -1 plus n instead of -1, distorting the leading digit and the sort key."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Write a function which sorts the given list of integers\nin ascending order according to the sum of their digits.\nNote: if there are several items with similar sum of their digits,\norder them based on their index in original list.\nFor example:\n>>> order_by_points([1, 11, -1, -11, -12]) == [-1, -11, 1, -12, 11]\n>>> order_by_points([]) == []",
+        "files": [
+          {
+            "path": "order_by_points.py",
+            "content": "def order_by_points(nums):\n    def digits_sum(n):\n        neg = 1\n        if n < 0: n, neg = -1 * n, -1 \n        n = [int(i) for i in str(n)]\n        n[0] = n[0] * neg\n        return sum(n)\n    return sorted(nums, key=digits_sum)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-91",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/91",
+    "faulty": {
+      "request": {
+        "description": "You'll be given a string of words, and your task is to count the number\nof boredoms. A boredom is a sentence that starts with the word \"I\".\nSentences are delimited by '.', '?' or '!'.\nFor example:\n>>> is_bored(\"Hello world\")\n0\n>>> is_bored(\"The sky is blue. The sun is shining. I love this weather\")\n1",
+        "files": [
+          {
+            "path": "is_bored.py",
+            "content": "def is_bored(S):\n    import re\n    sentences = re.split(r'[.?!]\\s*', S)\n    return sum(sentence[0:2] == ' I' for sentence in sentences)\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "is_bored.py",
+          "line": 4,
+          "category": "correctness",
+          "description": "The predicate looks for space followed by I rather than I followed by space, so it misses sentences starting with the word I."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "You'll be given a string of words, and your task is to count the number\nof boredoms. A boredom is a sentence that starts with the word \"I\".\nSentences are delimited by '.', '?' or '!'.\nFor example:\n>>> is_bored(\"Hello world\")\n0\n>>> is_bored(\"The sky is blue. The sun is shining. I love this weather\")\n1",
+        "files": [
+          {
+            "path": "is_bored.py",
+            "content": "def is_bored(S):\n    import re\n    sentences = re.split(r'[.?!]\\s*', S)\n    return sum(sentence[0:2] == 'I ' for sentence in sentences)\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-5",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/5",
+    "faulty": {
+      "request": {
+        "description": "Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n>>> intersperse([], 4)\n[]\n>>> intersperse([1, 2, 3], 4)\n[1, 4, 2, 4, 3]",
+        "files": [
+          {
+            "path": "intersperse.py",
+            "content": "from typing import List\n\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    if not numbers:\n        return []\n\n    result = []\n\n    for n in numbers[:-1]:\n        result.append(n)\n        result.append(delimeter)\n\n    return result\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "intersperse.py",
+          "line": 14,
+          "category": "correctness",
+          "description": "The loop processes all elements except the last and the function never appends that last element, leaving a trailing delimiter and losing the final value."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "Insert a number 'delimeter' between every two consecutive elements of input list `numbers'\n>>> intersperse([], 4)\n[]\n>>> intersperse([1, 2, 3], 4)\n[1, 4, 2, 4, 3]",
+        "files": [
+          {
+            "path": "intersperse.py",
+            "content": "from typing import List\n\n\ndef intersperse(numbers: List[int], delimeter: int) -> List[int]:\n    if not numbers:\n        return []\n\n    result = []\n\n    for n in numbers[:-1]:\n        result.append(n)\n        result.append(delimeter)\n\n    result.append(numbers[-1])\n\n    return result\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  },
+  {
+    "id": "humanevalfix-python-150",
+    "source": "HumanEvalFix",
+    "revision": "e17a8f6470264286bc6a52eb8263582083bf3bf6",
+    "task_id": "Python/150",
+    "faulty": {
+      "request": {
+        "description": "A simple program which should return the value of x if n is\na prime number and should return the value of y otherwise.\nExamples:\nfor x_or_y(7, 34, 12) == 34\nfor x_or_y(15, 8, 5) == 5",
+        "files": [
+          {
+            "path": "x_or_y.py",
+            "content": "def x_or_y(n, x, y):\n    if n == 1:\n        return y\n    for i in range(2, n):\n        if n % i - 1 == 0:\n            return y\n            break\n    else:\n        return x\n"
+          }
+        ]
+      },
+      "expected_findings": [
+        {
+          "file": "x_or_y.py",
+          "line": 5,
+          "category": "correctness",
+          "description": "The divisibility test detects a remainder of one instead of zero, causing numbers to be classified by the wrong primality condition."
+        }
+      ]
+    },
+    "corrected": {
+      "request": {
+        "description": "A simple program which should return the value of x if n is\na prime number and should return the value of y otherwise.\nExamples:\nfor x_or_y(7, 34, 12) == 34\nfor x_or_y(15, 8, 5) == 5",
+        "files": [
+          {
+            "path": "x_or_y.py",
+            "content": "def x_or_y(n, x, y):\n    if n == 1:\n        return y\n    for i in range(2, n):\n        if n % i == 0:\n            return y\n            break\n    else:\n        return x\n"
+          }
+        ]
+      },
+      "expected_findings": []
+    }
+  }
+]

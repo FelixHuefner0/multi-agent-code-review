@@ -1,0 +1,219 @@
+import asyncio
+import json
+from pathlib import Path
+
+import pytest
+from google.adk.models.llm_request import LlmRequest
+from google.adk.tools import FunctionTool
+from google.genai import types
+from pydantic import ValidationError
+
+from benchmark.codex_model import CodexLlm
+from benchmark.comparison import InvalidReviewOutput
+from code_review.agent import root_agent
+from code_review.runner import review
+from code_review.schemas import FindingList, ReviewRequest, SupervisorDecision
+from code_review.tools import validation_tools
+from code_review.tools.sandbox import SandboxResult
+from code_review.tools.validation_tools import mark_not_testable, run_test
+
+
+@pytest.fixture
+def codex_reply(monkeypatch):
+    calls = []
+
+    def script(reply):
+        async def run(_model, prompt, schema):
+            calls.append((json.loads(prompt.rsplit("\n", 1)[-1]), schema))
+            return json.dumps(reply)
+
+        monkeypatch.setattr(CodexLlm, "_run_codex", run)
+        return calls
+
+    return script
+
+
+async def response_part(request):
+    responses = [response async for response in CodexLlm().generate_content_async(request)]
+    return responses[0].content.parts[0]
+
+
+def validator_request(*functions):
+    request = LlmRequest(
+        contents=[types.Content(role="user", parts=[types.Part(text="Finding F1: mean divides by too much.")])],
+        config=types.GenerateContentConfig(system_instruction="Verify arithmetic only."),
+    )
+    request.append_tools([FunctionTool(function) for function in functions])
+    return request
+
+
+@pytest.mark.asyncio
+async def test_planner_receives_adk_context_and_returns_text(codex_reply):
+    calls = codex_reply({"text": "Check the divisor."})
+    request = LlmRequest(
+        contents=[types.Content(role="user", parts=[types.Part(text="Review the mean function.")])],
+        config=types.GenerateContentConfig(system_instruction="Plan the review."),
+    )
+
+    part = await response_part(request)
+
+    assert part.text == "Check the divisor."
+    payload, schema = calls[0]
+    assert payload["system_instruction"] == "Plan the review."
+    assert payload["messages"] == [{"role": "user", "parts": [{"text": "Review the mean function."}]}]
+    assert payload["tools"] == []
+    assert schema["required"] == ["text"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("output_schema", "reply"),
+    [
+        (FindingList, {"findings": []}),
+        (SupervisorDecision, {"summary": "The mean is correct.", "recommendation": "approve", "keep_unverified": []}),
+    ],
+)
+async def test_structured_responses_use_strict_schema(codex_reply, output_schema, reply):
+    calls = codex_reply(reply)
+    request = LlmRequest(config=types.GenerateContentConfig(response_schema=output_schema))
+
+    assert json.loads((await response_part(request)).text) == reply
+    _, schema = calls[0]
+    for object_schema in (schema, *schema.get("$defs", {}).values()):
+        assert object_schema["additionalProperties"] is False
+        assert set(object_schema["required"]) == object_schema["properties"].keys()
+        assert all("default" not in field for field in object_schema["properties"].values())
+
+
+@pytest.mark.asyncio
+async def test_forwards_validator_arguments_and_history(codex_reply):
+    arguments = {"check": {"finding_id": "F1", "test_code": "from mean import mean\nassert mean([2, 4]) == 3"}}
+    calls = codex_reply({"text": "", "calls": [{"name": "run_test", "arguments": arguments}]})
+    request = validator_request(run_test, mark_not_testable)
+    request.contents.append(
+        types.Content(role="user", parts=[types.Part.from_function_response(name="run_test", response={"verdict": "refuted"})])
+    )
+
+    part = await response_part(request)
+
+    assert part.function_call.name == "run_test"
+    assert part.function_call.args == arguments
+    payload, _ = calls[0]
+    assert [tool["name"] for tool in payload["tools"]] == ["run_test", "mark_not_testable"]
+    assert payload["messages"][-1]["parts"][0]["function_response"]["response"] == {"verdict": "refuted"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("reply", "error"),
+    [
+        ({"text": "", "calls": [{"name": "run_test", "arguments": {"check": {"finding_id": "F1"}}}]}, ValidationError),
+        ({"text": "", "calls": [{"name": "run_test", "arguments": {
+            "check": {"finding_id": "F1", "test_code": "assert 1 + 1 == 2"}
+        }}]}, InvalidReviewOutput),
+        ({"text": "", "calls": [{"name": "unknown_tool", "arguments": {}}]}, ValidationError),
+        ({"text": "Finished", "calls": [{"name": "mark_not_testable", "arguments": {
+            "finding_id": "F1", "reason": "It describes a design choice."
+        }}]}, InvalidReviewOutput),
+        ({"text": "", "calls": []}, InvalidReviewOutput),
+    ],
+)
+async def test_rejects_invalid_tool_responses(codex_reply, reply, error):
+    codex_reply(reply)
+
+    with pytest.raises(error):
+        await response_part(validator_request(mark_not_testable))
+
+
+@pytest.mark.asyncio
+async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
+    check = {"finding_id": "F1", "test_code": "from mean import mean\nassert mean([2, 4]) == 3"}
+    tested = {
+        "id": "F1", "file": "mean.py", "line": 2, "category": "correctness", "severity": "high",
+        "title": "Wrong divisor", "explanation": "Mean divides by too much.", "suggested_fix": "Use len(values).",
+    }
+    replies = iter([
+        {"text": "Check the divisor on line 2."},
+        {"findings": [tested]},
+        {"text": "", "calls": [{"name": "run_test", "arguments": {"check": check}}]},
+        {"text": "F1 confirmed", "calls": []},
+        {"summary": "The test found a wrong divisor.", "recommendation": "request_changes", "keep_unverified": []},
+    ])
+    prompts = []
+
+    async def scripted_codex(_model, prompt, _schema):
+        prompts.append(json.loads(prompt.rsplit("\n", 1)[-1]))
+        return json.dumps(next(replies))
+
+    def fake_sandbox(files, test_code):
+        assert [file.path for file in files] == ["mean.py"]
+        assert test_code == check["test_code"]
+        return SandboxResult(exit_code=1, output="AssertionError")
+
+    monkeypatch.setattr(CodexLlm, "_run_codex", scripted_codex)
+    monkeypatch.setattr(validation_tools, "run_python", fake_sandbox)
+    for node in root_agent.graph.nodes:
+        if hasattr(node, "model"):
+            monkeypatch.setattr(node, "model", CodexLlm())
+    request = ReviewRequest(files=[{
+        "path": "mean.py", "content": "def mean(values):\n    return sum(values) / (len(values) + 1)\n",
+    }])
+
+    result = await review(request)
+
+    assert result.findings[0].verdict == "confirmed"
+    assert prompts[3]["messages"][-1]["parts"][0]["function_response"]["response"]["verdict"] == "confirmed"
+    assert len(prompts) == 5
+
+
+@pytest.mark.asyncio
+async def test_cli_uses_terra_medium_and_keeps_secrets_out(monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "secret-for-test")
+    monkeypatch.setenv("LLM_API_KEY", "other-secret-for-test")
+
+    class Process:
+        returncode = 0
+
+        async def communicate(self, payload):
+            assert payload == b"review arithmetic"
+
+    async def create_process(*args, cwd, env, **_kwargs):
+        assert args[:2] == ("codex", "exec")
+        assert args[args.index("--model") + 1] == "gpt-6.1-terra"
+        assert args[args.index("-c") + 1] == 'model_reasoning_effort="medium"'
+        assert args[args.index("--sandbox") + 1] == "read-only"
+        assert {"--ephemeral", "--ignore-user-config", "shell_tool", "unified_exec"} <= set(args)
+        assert "OPENAI_API_KEY" not in env and "LLM_API_KEY" not in env
+        assert Path(args[args.index("--output-schema") + 1]).parent == cwd
+        Path(args[args.index("--output-last-message") + 1]).write_text('{"text": "done"}', encoding="utf-8")
+        return Process()
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", create_process)
+
+    assert await CodexLlm()._run_codex("review arithmetic", {}) == '{"text": "done"}'
+
+
+@pytest.mark.asyncio
+async def test_timeout_stops_the_cli_process(monkeypatch):
+    class Process:
+        returncode = None
+
+        async def communicate(self, _payload):
+            await asyncio.Future()
+
+        def kill(self):
+            self.returncode = -1
+
+        async def wait(self):
+            return self.returncode
+
+    process = Process()
+
+    async def create_process(*_args, **_kwargs):
+        return process
+
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", create_process)
+
+    with pytest.raises(TimeoutError):
+        await CodexLlm(timeout_seconds=0.01)._run_codex("review arithmetic", {})
+    assert process.returncode == -1
