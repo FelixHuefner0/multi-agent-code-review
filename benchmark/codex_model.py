@@ -3,7 +3,9 @@
 import asyncio
 import json
 import os
-from collections.abc import AsyncGenerator
+from collections.abc import AsyncGenerator, Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Literal
@@ -14,15 +16,31 @@ from google.adk.models.llm_response import LlmResponse
 from google.genai import types
 from pydantic import BaseModel, ConfigDict, Field
 
-from code_review.tools.validation_tools import BugCheck
-
 from .comparison import InvalidReviewOutput
 
-_VALIDATOR_TOOLS = {"run_test", "mark_not_testable"}
+_VALIDATOR_TOOLS = {"run_test", "static_analysis", "mark_not_testable"}
 _CLI_ENVIRONMENT = {
     "APPDATA", "CODEX_HOME", "COMSPEC", "HOME", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA",
     "PATH", "PATHEXT", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "USERPROFILE", "WINDIR",
 }
+
+
+class _ValidatorCheck(BaseModel):
+    description: str
+    test_code: str
+
+
+_validator_check: ContextVar[_ValidatorCheck | None] = ContextVar("benchmark_validator_check", default=None)
+
+
+@contextmanager
+def benchmark_validator_check(description: str, test_code: str) -> Iterator[None]:
+    """Make a repository-owned check available to a single benchmark review."""
+    token = _validator_check.set(_ValidatorCheck(description=description, test_code=test_code))
+    try:
+        yield
+    finally:
+        _validator_check.reset(token)
 
 
 class _TextReply(BaseModel):
@@ -30,21 +48,25 @@ class _TextReply(BaseModel):
     text: str
 
 
-class _TestArguments(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    check: BugCheck
-
-
-class _UntestableArguments(BaseModel):
+class _FindingArguments(BaseModel):
     model_config = ConfigDict(extra="forbid")
     finding_id: str
+
+
+class _UntestableArguments(_FindingArguments):
     reason: str
 
 
 class _TestCall(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Literal["run_test"]
-    arguments: _TestArguments
+    arguments: _FindingArguments
+
+
+class _StaticAnalysisCall(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Literal["static_analysis"]
+    arguments: _FindingArguments
 
 
 class _UntestableCall(BaseModel):
@@ -53,8 +75,12 @@ class _UntestableCall(BaseModel):
     arguments: _UntestableArguments
 
 
-class _ValidatorReply(_TextReply):
-    calls: list[_TestCall | _UntestableCall] = Field(max_length=1)
+class _StaticValidatorReply(_TextReply):
+    calls: list[_StaticAnalysisCall | _UntestableCall] = Field(max_length=1)
+
+
+class _ExecutableValidatorReply(_TextReply):
+    calls: list[_TestCall | _StaticAnalysisCall | _UntestableCall] = Field(max_length=1)
 
 
 def _strict_schema(schema: dict) -> dict:
@@ -87,6 +113,9 @@ class CodexLlm(BaseLlm):
         if not tool_names <= _VALIDATOR_TOOLS:
             raise ValueError("This adapter only supports the benchmark's validator tools.")
 
+        check = _validator_check.get()
+        if check is None:
+            tool_names.discard("run_test")
         declarations = [
             declaration.model_dump(mode="json", exclude_none=True)
             for tool in llm_request.config.tools or []
@@ -104,21 +133,43 @@ class CodexLlm(BaseLlm):
         if tool_names:
             prompt += (
                 "Request an ADK tool by placing one call in `calls` and setting `text` to an empty string. "
-                "Use only a declared tool. For the supplied arithmetic code, test only its functional behavior "
-                "with plain assertions. On completion, leave `calls` empty and give the result in `text`.\n"
+                "Use only a declared tool. On completion, leave `calls` empty and give the result in `text`.\n"
             )
+        if "run_test" in tool_names:
+            assert check is not None
+            test_declaration = next(declaration for declaration in declarations if declaration["name"] == "run_test")
+            test_declaration.clear()
+            test_declaration.update(
+                name="run_test",
+                description="Run the supplied benchmark check for the specified finding.",
+                parameters=_strict_schema(_FindingArguments.model_json_schema()),
+            )
+            prompt += (
+                "Use run_test only for a finding that the supplied benchmark check can verify. "
+                "Provide the finding ID. The adapter supplies the script. Use the static tools for other findings.\n"
+            )
+            request["benchmark_check"] = check.model_dump()
         prompt += json.dumps(request, ensure_ascii=False)
-        response_model = schema or (_ValidatorReply if tool_names else _TextReply)
+        reply_model: type[BaseModel] = _TextReply
+        if "run_test" in tool_names:
+            reply_model = _ExecutableValidatorReply
+        elif tool_names:
+            reply_model = _StaticValidatorReply
+        response_model = schema or reply_model
         reply = response_model.model_validate_json(
             await self._run_codex(prompt, _strict_schema(response_model.model_json_schema()))
         )
         if schema is not None:
             part = types.Part(text=reply.model_dump_json())
-        elif isinstance(reply, _ValidatorReply) and reply.calls:
+        elif isinstance(reply, (_StaticValidatorReply, _ExecutableValidatorReply)) and reply.calls:
             call = reply.calls[0]
             if reply.text.strip() or call.name not in tool_names:
                 raise InvalidReviewOutput("Invalid ADK tool reply from Codex.")
-            part = types.Part.from_function_call(name=call.name, args=call.arguments.model_dump())
+            arguments = call.arguments.model_dump()
+            if isinstance(call, _TestCall):
+                assert check is not None
+                arguments["test_code"] = check.test_code
+            part = types.Part.from_function_call(name=call.name, args=arguments)
         elif reply.text.strip():
             part = types.Part(text=reply.text)
         else:
