@@ -1,13 +1,15 @@
 """Validator tools and model configuration (no LLM, no Docker)."""
 
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
-from code_review import config
-from code_review.schemas import SourceFile
-from code_review.tools import sandbox
-from code_review.tools.validation_tools import classify
+from code_review import config, memory
+from code_review.schemas import Finding, ReviewRequest, SourceFile
+from code_review.tools import sandbox, validation_tools
+from code_review.tools.sandbox import SandboxResult
+from code_review.tools.validation_tools import classify, run_test
 
 # Building blocks for sandbox output. The reviewed file in these cases is stats.py.
 HEADER = "Traceback (most recent call last):\n"
@@ -34,10 +36,99 @@ LOOKALIKE_FRAME = '  File "/work/test_stats.py", line 1, in <module>\n'      # e
         # As before: a broken test or a timeout.
         (1, HEADER + TEST_FRAME + "ModuleNotFoundError: No module named 'x'\n", False, "inconclusive"),
         (124, "", True, "inconclusive"),
+        # The sandbox has no network: not the code's fault, even with a frame in the reviewed file.
+        (1, HEADER + TEST_FRAME + CODE_FRAME
+            + "urllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>\n",
+         False, "inconclusive"),
+        (1, HEADER + CODE_FRAME + "socket.gaierror: [Errno -3] Temporary failure in name resolution\n"
+            + "\nDuring handling of the above exception, another exception occurred:\n\n"
+            + HEADER + TEST_FRAME + "AssertionError\n", False, "inconclusive"),
     ],
 )
 def test_verdict_comes_from_the_test_result(exit_code, output, timed_out, verdict):
     assert classify(exit_code, output, timed_out, ["stats.py"]) == verdict
+
+
+# ── run_test refuses tests that copy the reviewed code ─────────────────────────
+
+CALC = "def add(a, b):\n    return a - b\n\n\nclass Calculator:\n    pass\n"
+
+
+@pytest.fixture
+def sandbox_calls(monkeypatch):
+    """Records each test the sandbox would run; every run passes."""
+    calls = []
+
+    def fake_run_python(files, test_code):
+        calls.append(test_code)
+        return SandboxResult(exit_code=0, output="")
+
+    monkeypatch.setattr(validation_tools, "run_python", fake_run_python)
+    return calls
+
+
+def tool_context() -> SimpleNamespace:
+    request = ReviewRequest(files=[SourceFile(path="pkg/calc.py", content=CALC)])
+    finding = Finding(id="F1", file="pkg/calc.py", line=2, category="correctness", severity="high",
+                      title="add subtracts", explanation="")
+    return SimpleNamespace(state={memory.REQUEST: request.model_dump(),
+                                  memory.LEDGER: memory.add_findings({}, [finding])})
+
+
+@pytest.mark.parametrize(
+    ("test_code", "copied"),
+    [
+        ("def add(a, b):\n    return a + b\n\nassert add(1, 2) == 3\n", "add"),
+        ("class Calculator:\n    pass\n", "Calculator"),
+    ],
+)
+def test_run_test_refuses_a_copy_of_the_reviewed_code(sandbox_calls, test_code, copied):
+    context = tool_context()
+
+    result = run_test("F1", test_code, context)
+
+    assert f"from pkg.calc import {copied}" in result["error"]
+    assert sandbox_calls == []                                        # nothing was run
+    assert context.state[memory.LEDGER]["F1"]["validation"] is None   # nothing was recorded
+
+
+@pytest.mark.parametrize(
+    "test_code",
+    [
+        "from pkg.calc import add\nassert add(1, 2) == 3\n",
+        "from pkg.calc import add\n\ndef check(a, b):\n    assert add(a, b) == a + b\n\ncheck(1, 2)\n",
+        "from pkg.calc import add\n\nclass TestAdd:\n    def add(self):\n        assert add(1, 2) == 3\n",
+        "def add(:\n",                       # does not parse: the sandbox makes it inconclusive
+        "from pkg.calc import add\ntry:\n    add(None, 1)\nexcept TypeError:\n    pass\n",
+    ],
+    ids=["import", "helper with another name", "method with the same name", "syntax error",
+         "specific exception"],
+)
+def test_run_test_runs_proper_tests(sandbox_calls, test_code):
+    context = tool_context()
+
+    result = run_test("F1", test_code, context)
+
+    assert sandbox_calls == [test_code]
+    assert result["verdict"] == context.state[memory.LEDGER]["F1"]["validation"]["verdict"]
+
+
+@pytest.mark.parametrize(
+    "handler",
+    ["except:\n    pass",
+     "except Exception:\n    pass",
+     "except BaseException as e:\n    assert isinstance(e, BaseException)",
+     "except (ValueError, Exception):\n    pass"],
+)
+def test_run_test_refuses_a_catch_all(sandbox_calls, handler):
+    context = tool_context()
+    test_code = f"from pkg.calc import add\n\ntry:\n    add(1, 2)\n{handler}\n"
+
+    result = run_test("F1", test_code, context)
+
+    assert "catches every exception (line 5)" in result["error"]
+    assert sandbox_calls == []
+    assert context.state[memory.LEDGER]["F1"]["validation"] is None
 
 
 def test_local_sandbox_runs_test_against_files(monkeypatch):

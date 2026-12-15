@@ -20,6 +20,7 @@ docker pull python:3.12-slim          # sandbox image
 ```
 
 For the local default model: `ollama pull qwen3:14b`.
+For the long-term memory (embeddings of earlier findings): `ollama pull nomic-embed-text`.
 
 ## Run
 
@@ -31,6 +32,17 @@ python -m code_review src/app.py --diff change.diff --description "Fix parser" -
 # Web UI (http://localhost:8000, pick "code_review"); paste code or a ReviewRequest JSON
 adk web .
 ```
+
+Where sessions and memory live:
+
+- `adk web .` keeps its sessions in `code_review/.adk/session.db` (ADK's default local
+  storage), so they survive a restart. For a shared database pass a SQLAlchemy URL, e.g.
+  `adk web . --session_service_uri "postgresql+psycopg://user:pw@host/db"`.
+- `runner.review()` (CLI, benchmark) uses an in-memory session per review unless a
+  `session_service` is passed.
+- The long-term memory (earlier confirmed findings for the decider) is a separate database,
+  `.memory/findings.sqlite` by default; see `LONG_TERM_MEMORY_URL` in `.env.example`.
+  Both can point to the same Postgres database.
 
 From Python (benchmark, integration tests):
 
@@ -64,7 +76,7 @@ code_review/
   memory.py           short-term memory: state keys, findings ledger, context budget
   runner.py           review(request) -> CodeReview
   agents/             supervisor.py, reviewer.py, validator.py
-  tools/              sandbox.py, validation_tools.py
+  tools/              sandbox.py, validation_tools.py, guardrails.py, long_term_memory.py
 tests/
 examples/             small files with planted bugs
 docs/architecture.md

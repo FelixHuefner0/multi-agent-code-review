@@ -33,6 +33,12 @@ class ScriptedLlm(BaseLlm):
 
 
 @pytest.fixture(autouse=True)
+def no_long_term_memory(monkeypatch):
+    """Tests never call an embedding model or touch the real memory database."""
+    monkeypatch.setenv("LONG_TERM_MEMORY", "off")
+
+
+@pytest.fixture(autouse=True)
 def no_real_llm(monkeypatch):
     """Every agent fails fast unless a test scripts it, so no test reaches a real model."""
     from code_review.agent import root_agent

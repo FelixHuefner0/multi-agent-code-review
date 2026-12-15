@@ -34,7 +34,7 @@ supervisor_decider → assemble_review → CodeReview
 | `validator` | LLM + tools | Writes one test per finding; the tool runs it in Docker and records the verdict. The container has no network, a read-only filesystem, no capabilities, a process limit and a non-root user, because the model does write attack code (session `6df7003d`: `'; rm -rf /` sent through the shell injection under review). Untestable findings get the ruff issues at their line as evidence |
 | `check_validations` | function | Disputed findings (refuted/inconclusive) go back to the reviewer once |
 | `reviewer_rebuttal` | LLM, `output_schema=FindingList` | Withdraws a disputed finding or restates it more precisely |
-| `supervisor_decider` | LLM, `output_schema=SupervisorDecision` | Decides on untestable findings, writes summary and recommendation |
+| `supervisor_decider` | LLM, `output_schema=SupervisorDecision` | Decides on untestable findings, writes summary and recommendation. Sees similar findings that tests confirmed in earlier reviews (long-term memory) |
 | `assemble_review` | function | Builds the final `CodeReview` from the ledger |
 
 The control flow is a fixed ADK 2.x `Workflow` graph. LLMs make the judgements
@@ -50,8 +50,17 @@ How a test run becomes a verdict (`classify` in `tools/validation_tools.py`):
 a passing test means `refuted`; an `AssertionError`, or an exception whose
 traceback runs through a reviewed file, means `confirmed`. An exception raised
 only in the test script (e.g. a broken setup) means the test is broken, so the
-verdict is `inconclusive`, as for syntax/import errors and timeouts. A test
-verdict cannot be replaced by `mark_not_testable`.
+verdict is `inconclusive`, as for syntax/import errors and timeouts. A network
+error is `inconclusive` too: the sandbox has no network, so the crash says
+nothing about the code. A test verdict cannot be replaced by `mark_not_testable`.
+
+`run_test` refuses two kinds of test without running them and tells the
+validator how to fix them: a test that redefines a function or class of the
+reviewed code (it checks its copy, not the code), and a test with `except:`,
+`except Exception` or `except BaseException` (it passes whenever the code
+crashes, so a real bug would become `refuted`). Both were common with qwen3:14b,
+and the long-term memory would keep their wrong verdicts. If the validator gives
+up, the finding becomes `inconclusive`.
 
 ## 3. Design decisions and their basis
 
@@ -63,6 +72,7 @@ verdict cannot be replaced by `mark_not_testable`.
 | Validator is told to try to **refute** findings | Adversarial, stage-gated review raises precision | Refute-or-Promote [5] |
 | **At most one** rebuttal round | Multi-agent debate rarely beats self-consistency at equal cost and drifts over many rounds | [6], [7] |
 | **Context isolation**: agents exchange only structured objects via state, `include_contents="none"` | Prevents one persuasive agent from swaying the others; keeps prompts small | [5] |
+| **Long-term memory stores confirmed findings only**, and only the decider reads them | Only a test gives a fact (verdict rule); storing opinions of a model would turn yesterday's guess into today's evidence and make memory poisoning easy. `refuted` is left out too: in our web runs with qwen3:14b, 5 of 7 refuted verdicts were wrong (inverted tests such as `except TypeError: assert True` pass *because* the bug shows up), all 5 confirmed ones were right. A failing test needs a real crash or a wrong result, a passing test only any mistake in the test. With a stronger validator model, `refuted` can be stored again. The decider is the one agent that decides without a test (`keep_unverified`), so earlier confirmed findings help exactly there. A near duplicate (cosine ≥ 0.85; the same issue reworded scored 0.88–0.92) only increments a counter, so one recurring issue does not fill all recall slots. Recall is by embedding similarity: the same issue is worded differently in every review ("insecure use of /tmp" vs. "world-writable temp dir", cosine 0.80 with nomic-embed-text, unrelated findings ≤ 0.63) | Own measurement |
 | Model configurable **per agent** | Heterogeneous models improve multi-agent setups; allows local/remote mixes | [6] |
 | Constrained decoding for findings and the decision; tools and schema on separate agents | Structured outputs are reliable; mixing tools and `output_schema` is unreliable on non-Gemini models | Course lecture 6, ADK docs |
 | `Workflow` instead of `SequentialAgent`/`LoopAgent` | Template agents are deprecated in ADK 2.x | [8] |
@@ -134,10 +144,10 @@ only in the session's events.
 | Requirement | Where |
 |---|---|
 | ≥ 3 agents with own roles, prompts, tool boundaries | `agents/supervisor.py`, `agents/reviewer.py`, `agents/validator.py`; only the validator may run code |
-| ≥ 3 tools | (1) `run_test` sandbox, (2) `mark_not_testable`, (3) `static_analysis` (ruff with bandit, bugbear and pyflakes rules); long-term memory search as a fourth *(P2, open)* |
+| ≥ 3 tools | (1) `run_test` sandbox, (2) `mark_not_testable`, (3) `static_analysis` (ruff with bandit, bugbear and pyflakes rules). Memory search is not a tool: the decider has an `output_schema`, so recall is added to its prompt by a callback |
 | Structured outputs on a critical tool | `run_test(finding_id: str, test_code: str)` has a typed JSON schema from its signature, and its result is stored as a Pydantic `Validation`; reviewer/decider use `output_schema`. A nested Pydantic argument (`BugCheck`) was dropped: qwen3 then left out a closing brace and Ollama discarded the whole tool call |
 | Short-term memory | `memory.py`: fixed state keys, findings ledger with a reducer, context budget for the code |
-| Long-term memory | *(P2, open)* Postgres `DatabaseSessionService` + vector store of past findings and user preferences |
+| Long-term memory | `tools/long_term_memory.py`: confirmed findings of earlier reviews (with a count of the reviews that found them) and embeddings (LiteLLM, default `nomic-embed-text` via Ollama), stored with SQLAlchemy Core (SQLite by default, Postgres via `LONG_TERM_MEMORY_URL`), similarity with numpy. Callbacks on the decider: recall before the model call (untested findings only), store after the agent. Blocked reviews are never stored; failures only log a warning. Sessions of `adk web` persist in SQLite (ADK local storage) or any SQLAlchemy URL via `--session_service_uri`. *Open:* wiring in `agents/supervisor.py` (P1); measuring the effect on precision (P3, `LONG_TERM_MEMORY=off`/`on`) |
 | Tracing (OpenTelemetry, tokens, latency) | *(P4, open)* Langfuse via OpenTelemetry instrumentation of ADK |
 
 ## 5. Shared interfaces (change only with the team)
@@ -155,7 +165,7 @@ only in the session's events.
 | Person | Owns | Next steps |
 |---|---|---|
 | 1 – Architecture | `agent.py`, `config.py`, `schemas.py`, `memory.py`, `runner.py`, supervisor | Keep the graph and contracts stable; review integration PRs |
-| 2 – Tools & Memory | `tools/`, validator, guardrails | Long-term memory (Postgres + vector store), prompt-injection guardrails for reviewed code. Done: static-analysis tool. Re-evaluate `static_analysis` once memory search exists (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value. Open gap: `classify` does not check that a failing test shows the *claimed* bug (a test can fail because of another bug, or crash at another line). Measure first with the line-level localisation metric; if it is frequent, compare the crash line in the reviewed file with `finding.line` (± `LINE_TOLERANCE`) and return `inconclusive` on a mismatch |
+| 2 – Tools & Memory | `tools/`, validator, guardrails | Done: static-analysis tool, sandbox hardening, prompt-injection guardrails, long-term memory (SQLite, Postgres-ready). Next: Postgres together with the Docker setup (P4); user preferences need a way for the user to mark findings, which does not exist yet. Re-evaluate `static_analysis` (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value. Open gap: `classify` does not check that a failing test shows the *claimed* bug (a test can fail because of another bug, or crash at another line). Measure first with the line-level localisation metric; if it is frequent, compare the crash line in the reviewed file with `finding.line` (± `LINE_TOLERANCE`) and return `inconclusive` on a mismatch |
 | 3 – Evaluation | reviewer, `benchmark/` | Dataset loaders, baselines, metrics (see §7) |
 | 4 – Observability | `observability/`, Docker, integration tests | Langfuse tracing, token/latency reports, Dockerfile + compose, `pytest -m llm` tests |
 
