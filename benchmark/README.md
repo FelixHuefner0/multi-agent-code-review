@@ -129,7 +129,9 @@ Use `combine_scores` to sum counts within a dataset before reporting precision, 
 
 ## Live development comparison
 
-Run the committed HumanEvalFix sample with a signed-in Codex CLI and the project's Docker test sandbox. Every call uses `gpt-6.1-terra` with `medium` reasoning. The single reviewer uses the project's reviewer prompt and code-context renderer. The workflow uses the existing ADK graph and runs its Validator checks in Docker. Each of the six code versions goes to both variants as a separate review request.
+Run the committed HumanEvalFix sample with a signed-in Codex CLI and the project's Docker test sandbox. Every call uses `gpt-6.1-terra` with `medium` reasoning. The single reviewer uses the project's reviewer prompt and code-context renderer. Each of the six code versions goes to both variants as a separate review request.
+
+The workflow uses the existing ADK graph. For a finding covered by the pair's curated arithmetic check, the Validator can run that same check against either version in Docker. Other findings use the Validator's static tools. The report records the check source under `validator_test_source`.
 
 From the repository root on Windows with Docker running in Ubuntu WSL, use these commands.
 

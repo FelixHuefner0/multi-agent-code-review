@@ -7,6 +7,7 @@ from contextlib import ExitStack
 from functools import partial
 from os import environ
 from pathlib import Path
+from textwrap import indent
 from unittest.mock import patch
 
 from google.adk.models.base_llm import BaseLlm
@@ -18,17 +19,24 @@ from code_review.agents.reviewer import reviewer
 from code_review.config import MAX_CONTEXT_CHARS
 from code_review.memory import CODE_CONTEXT, render_code_context
 from code_review.runner import review
-from code_review.schemas import FindingList, ReviewRequest, SourceFile
+from code_review.schemas import CodeReview, FindingList, ReviewRequest, SourceFile
 from code_review.tools import sandbox, validation_tools
 
 from .cases import load_case_pairs
-from .codex_model import CodexLlm
+from .codex_model import CodexLlm, benchmark_validator_check
 from .comparison import compare_pairs
+from .development_humaneval import HUMANEVAL_CHECKS
+from .pilot_checks import HUMANEVALFIX_ROUNDING
 
 DEVELOPMENT_MANIFEST = Path(__file__).parent / "data" / "humanevalfix-python-dev.json"
 DEFAULT_OUTPUT = Path("benchmark/results/humanevalfix-terra61-medium.json")
+_WORKFLOW_CHECKS = {
+    **HUMANEVAL_CHECKS,
+    "humanevalfix-python-99": ("rounding", "Round half-integers away from zero", HUMANEVALFIX_ROUNDING),
+}
 _RUN_SANDBOX_IN_WSL = """
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -36,8 +44,11 @@ from tempfile import TemporaryDirectory
 
 try:
     payload = json.load(sys.stdin)
+    os.umask(0o022)
     with TemporaryDirectory(prefix="code-review-") as directory:
-        root = Path(directory).resolve()
+        # Keep the host parent private and make the bind mount readable by UID 65534.
+        root = Path(directory).resolve() / "work"
+        root.mkdir(mode=0o755)
         for source in payload["files"]:
             target = (root / source["path"]).resolve()
             if not target.is_relative_to(root):
@@ -115,6 +126,21 @@ def _run_validator_test(
     return result
 
 
+def _as_validator_test(probe: str) -> str:
+    # The evidence runner reports a label. The Validator requires an assertion exit status.
+    return (
+        "from contextlib import redirect_stdout\n"
+        "from io import StringIO\n\n"
+        "output = StringIO()\n"
+        "with redirect_stdout(output):\n"
+        f"{indent(probe.rstrip(), '    ')}\n"
+        "status = output.getvalue().strip()\n"
+        "if status not in {'passed', 'failed'}:\n"
+        "    raise RuntimeError('Unexpected benchmark check output.')\n"
+        "assert status == 'passed', 'Benchmark check failed.'\n"
+    )
+
+
 def run(wsl_distribution: str | None) -> dict:
     docker_prefix = _wsl_prefix(wsl_distribution) if wsl_distribution else []
     sandbox_image = subprocess.check_output(
@@ -127,10 +153,25 @@ def run(wsl_distribution: str | None) -> dict:
         ["git", "status", "--porcelain", "--untracked-files=no"], text=True
     ).strip())
     pairs = load_case_pairs(DEVELOPMENT_MANIFEST)
+    checks_by_request = {}
+    for pair in pairs:
+        if pair.id not in _WORKFLOW_CHECKS:
+            continue
+        _, description, probe = _WORKFLOW_CHECKS[pair.id]
+        check = description, _as_validator_test(probe)
+        for case in (pair.faulty, pair.corrected):
+            checks_by_request[case.request.model_dump_json()] = check
     model = CodexLlm(model="gpt-6.1-terra", reasoning_effort="medium")
 
     async def single(request: ReviewRequest) -> FindingList:
         return await run_single_reviewer(request, model)
+
+    async def workflow(request: ReviewRequest) -> CodeReview:
+        check = checks_by_request.get(request.model_dump_json())
+        if check is None:
+            return await review(request)
+        with benchmark_validator_check(*check):
+            return await review(request)
 
     # The benchmark swaps models on the existing graph and reuses the normal workflow entry point.
     with ExitStack() as context:
@@ -144,7 +185,7 @@ def run(wsl_distribution: str | None) -> dict:
         result = asyncio.run(compare_pairs(
             pairs,
             single,
-            review,
+            workflow,
             model=model.model,
             reasoning_effort=model.reasoning_effort,
             git_commit=git_commit,
@@ -152,6 +193,7 @@ def run(wsl_distribution: str | None) -> dict:
         ))
     result["settings"].update({
         "sandbox": f"docker via WSL {wsl_distribution}" if wsl_distribution else "docker",
+        "validator_test_source": "curated_humanevalfix_checks",
         "sandbox_image": sandbox.DOCKER_IMAGE,
         "sandbox_image_id": sandbox_image,
         "git_dirty": git_dirty,

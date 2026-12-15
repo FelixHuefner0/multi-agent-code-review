@@ -8,14 +8,16 @@ from google.adk.tools import FunctionTool
 from google.genai import types
 from pydantic import ValidationError
 
-from benchmark.codex_model import CodexLlm
+from benchmark.codex_model import CodexLlm, benchmark_validator_check
 from benchmark.comparison import InvalidReviewOutput
 from code_review.agent import root_agent
 from code_review.runner import review
 from code_review.schemas import FindingList, ReviewRequest, SupervisorDecision
 from code_review.tools import validation_tools
 from code_review.tools.sandbox import SandboxResult
-from code_review.tools.validation_tools import mark_not_testable, run_test
+from code_review.tools.validation_tools import mark_not_testable, run_test, static_analysis
+
+MEAN_TEST = "from mean import mean\nassert mean([2, 4]) == 3"
 
 
 @pytest.fixture
@@ -87,30 +89,69 @@ async def test_structured_responses_use_strict_schema(codex_reply, output_schema
 
 @pytest.mark.asyncio
 async def test_forwards_validator_arguments_and_history(codex_reply):
-    arguments = {"check": {"finding_id": "F1", "test_code": "from mean import mean\nassert mean([2, 4]) == 3"}}
+    arguments = {"finding_id": "F1"}
     calls = codex_reply({"text": "", "calls": [{"name": "run_test", "arguments": arguments}]})
     request = validator_request(run_test, mark_not_testable)
     request.contents.append(
         types.Content(role="user", parts=[types.Part.from_function_response(name="run_test", response={"verdict": "refuted"})])
     )
 
-    part = await response_part(request)
+    with benchmark_validator_check("Check the mean of two numbers.", MEAN_TEST):
+        part = await response_part(request)
 
     assert part.function_call.name == "run_test"
-    assert part.function_call.args == arguments
+    assert part.function_call.args == {**arguments, "test_code": MEAN_TEST}
     payload, _ = calls[0]
     assert [tool["name"] for tool in payload["tools"]] == ["run_test", "mark_not_testable"]
+    assert payload["tools"][0]["parameters"]["required"] == ["finding_id"]
+    assert payload["benchmark_check"]["test_code"] == MEAN_TEST
     assert payload["messages"][-1]["parts"][0]["function_response"]["response"] == {"verdict": "refuted"}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("name", "arguments"),
+    [
+        ("static_analysis", {"finding_id": "F1"}),
+        ("mark_not_testable", {"finding_id": "F1", "reason": "The check concerns a design choice."}),
+    ],
+)
+async def test_forwards_static_tools_without_an_approved_check(codex_reply, name, arguments):
+    calls = codex_reply({"text": "", "calls": [{"name": name, "arguments": arguments}]})
+
+    part = await response_part(validator_request(run_test, static_analysis, mark_not_testable))
+
+    assert part.function_call.name == name
+    assert part.function_call.args == arguments
+    payload, schema = calls[0]
+    assert [tool["name"] for tool in payload["tools"]] == ["static_analysis", "mark_not_testable"]
+    assert "benchmark_check" not in payload
+    assert "_TestCall" not in schema["$defs"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "arguments",
+    [
+        {"check": {"finding_id": "F1", "test_code": MEAN_TEST}},
+        {"finding_id": "F1", "test_code": "assert 2 + 2 == 4"},
+    ],
+)
+async def test_rejects_legacy_arguments_and_unapproved_test_code(codex_reply, arguments):
+    codex_reply({"text": "", "calls": [{"name": "run_test", "arguments": arguments}]})
+
+    with benchmark_validator_check("Check the mean of two numbers.", MEAN_TEST), pytest.raises(ValidationError):
+        await response_part(validator_request(run_test, static_analysis))
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize(
     ("reply", "error"),
     [
-        ({"text": "", "calls": [{"name": "run_test", "arguments": {"check": {"finding_id": "F1"}}}]}, ValidationError),
         ({"text": "", "calls": [{"name": "run_test", "arguments": {
-            "check": {"finding_id": "F1", "test_code": "assert 1 + 1 == 2"}
-        }}]}, InvalidReviewOutput),
+            "finding_id": "F1",
+        }}]}, ValidationError),
+        ({"text": "", "calls": [{"name": "static_analysis", "arguments": {"finding_id": "F1"}}]}, InvalidReviewOutput),
         ({"text": "", "calls": [{"name": "unknown_tool", "arguments": {}}]}, ValidationError),
         ({"text": "Finished", "calls": [{"name": "mark_not_testable", "arguments": {
             "finding_id": "F1", "reason": "It describes a design choice."
@@ -122,12 +163,11 @@ async def test_rejects_invalid_tool_responses(codex_reply, reply, error):
     codex_reply(reply)
 
     with pytest.raises(error):
-        await response_part(validator_request(mark_not_testable))
+        await response_part(validator_request(run_test, mark_not_testable))
 
 
 @pytest.mark.asyncio
 async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
-    check = {"finding_id": "F1", "test_code": "from mean import mean\nassert mean([2, 4]) == 3"}
     tested = {
         "id": "F1", "file": "mean.py", "line": 2, "category": "correctness", "severity": "high",
         "title": "Wrong divisor", "explanation": "Mean divides by too much.", "suggested_fix": "Use len(values).",
@@ -135,7 +175,7 @@ async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
     replies = iter([
         {"text": "Check the divisor on line 2."},
         {"findings": [tested]},
-        {"text": "", "calls": [{"name": "run_test", "arguments": {"check": check}}]},
+        {"text": "", "calls": [{"name": "run_test", "arguments": {"finding_id": "F1"}}]},
         {"text": "F1 confirmed", "calls": []},
         {"summary": "The test found a wrong divisor.", "recommendation": "request_changes", "keep_unverified": []},
     ])
@@ -147,7 +187,7 @@ async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
 
     def fake_sandbox(files, test_code):
         assert [file.path for file in files] == ["mean.py"]
-        assert test_code == check["test_code"]
+        assert test_code == MEAN_TEST
         return SandboxResult(exit_code=1, output="AssertionError")
 
     monkeypatch.setattr(CodexLlm, "_run_codex", scripted_codex)
@@ -159,7 +199,8 @@ async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
         "path": "mean.py", "content": "def mean(values):\n    return sum(values) / (len(values) + 1)\n",
     }])
 
-    result = await review(request)
+    with benchmark_validator_check("Check the mean of two numbers.", MEAN_TEST):
+        result = await review(request)
 
     assert result.findings[0].verdict == "confirmed"
     assert prompts[3]["messages"][-1]["parts"][0]["function_response"]["response"]["verdict"] == "confirmed"
