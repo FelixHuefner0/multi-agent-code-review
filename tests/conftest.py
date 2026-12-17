@@ -1,4 +1,4 @@
-"""Shared fixtures. Tests in this folder never call a real LLM."""
+"""Shared fixtures. Only tests marked llm may call a real model."""
 
 import json
 from collections.abc import AsyncGenerator
@@ -24,12 +24,13 @@ class ScriptedLlm(BaseLlm):
 
     model: str = "scripted"
     turns: list[types.Part]
+    usage: types.GenerateContentResponseUsageMetadata | None = None
     requests: list[LlmRequest] = Field(default_factory=list)
 
     async def generate_content_async(self, llm_request: LlmRequest, stream: bool = False) -> AsyncGenerator[LlmResponse, None]:
         self.requests.append(llm_request)
         part = self.turns.pop(0)
-        yield LlmResponse(content=types.Content(role="model", parts=[part]))
+        yield LlmResponse(content=types.Content(role="model", parts=[part]), usage_metadata=self.usage)
 
 
 @pytest.fixture(autouse=True)
@@ -37,6 +38,8 @@ def no_real_llm(monkeypatch):
     """Every agent fails fast unless a test scripts it, so no test reaches a real model."""
     from code_review.agent import root_agent
 
+    for key in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "REVIEW_OTLP_TRACES_ENDPOINT", "REVIEW_REPORT_METRICS"):
+        monkeypatch.delenv(key, raising=False)
     for node in root_agent.graph.nodes:
         if hasattr(node, "model"):
             monkeypatch.setattr(node, "model", ScriptedLlm(turns=[], requests=[]))
@@ -50,8 +53,8 @@ def script(monkeypatch):
     """
     from code_review.agent import root_agent
 
-    def assign(agent, turns: list[types.Part]) -> ScriptedLlm:
-        llm = ScriptedLlm(turns=list(turns), requests=[])
+    def assign(agent, turns: list[types.Part], *, usage=None) -> ScriptedLlm:
+        llm = ScriptedLlm(turns=list(turns), usage=usage, requests=[])
         node = next(node for node in root_agent.graph.nodes if node.name == agent.name)
         monkeypatch.setattr(node, "model", llm)
         return llm

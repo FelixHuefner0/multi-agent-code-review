@@ -38,8 +38,8 @@ supervisor_decider → assemble_review → CodeReview
 | `assemble_review` | function | Builds the final `CodeReview` from the ledger |
 
 The control flow is a fixed ADK 2.x `Workflow` graph. LLMs make the judgements
-inside the steps; plain Python does the bookkeeping and routing. That keeps
-runs reproducible and every step visible as its own span in the trace.
+inside the steps. Plain Python handles bookkeeping and routing. The steps are
+visible in ADK's event stream.
 
 **Verdict rule.** A finding reproduced by a test (`confirmed`) is always
 reported; a finding a test contradicts (`refuted`) is never reported, even
@@ -138,7 +138,7 @@ only in the session's events.
 | Structured outputs on a critical tool | `run_test(finding_id: str, test_code: str)` has a typed JSON schema from its signature, and its result is stored as a Pydantic `Validation`; reviewer/decider use `output_schema`. A nested Pydantic argument (`BugCheck`) was dropped: qwen3 then left out a closing brace and Ollama discarded the whole tool call |
 | Short-term memory | `memory.py`: fixed state keys, findings ledger with a reducer, context budget for the code |
 | Long-term memory | *(P2, open)* Postgres `DatabaseSessionService` + vector store of past findings and user preferences |
-| Tracing (OpenTelemetry, tokens, latency) | *(P4, open)* Langfuse via OpenTelemetry instrumentation of ADK |
+| Tracing (OpenTelemetry, tokens, latency) | ADK plugin in `observability/`, OTLP/HTTP export to Langfuse and optional collector, per-review token and latency reports |
 
 ## 5. Shared interfaces (change only with the team)
 
@@ -150,6 +150,21 @@ only in the session's events.
   The validator passes `reasoning_effort="none"`: with thinking on, qwen3 often put its
   tool calls only into the thought part, so no tool ran (`MODEL_RETURNED_NO_CONTENT`).
 
+### Observability and deployment
+
+The ADK `App` registers a telemetry plugin for the runner and web UI. The plugin
+opens a span per review and a child span per model and tool call. It aggregates
+provider-reported token usage across model turns and measures wall-clock review
+latency. A private OpenTelemetry tracer provider exports only these spans.
+The CLI can write review metrics to stderr while stdout carries the review.
+
+Docker Compose serves the existing ADK web UI on a loopback port using the
+configured model. The container runs as a non-root user and its validator uses
+the static-analysis tools. Default tests exercise telemetry with scripted
+model responses. The `llm` suite uses a configured provider on two small
+correctness examples. CI builds the image and sends a guarded review through
+the web API to exercise session creation and the application without a model.
+
 ## 6. Ownership
 
 | Person | Owns | Next steps |
@@ -157,7 +172,7 @@ only in the session's events.
 | 1 – Architecture | `agent.py`, `config.py`, `schemas.py`, `memory.py`, `runner.py`, supervisor | Keep the graph and contracts stable; review integration PRs |
 | 2 – Tools & Memory | `tools/`, validator, guardrails | Long-term memory (Postgres + vector store), prompt-injection guardrails for reviewed code. Done: static-analysis tool. Re-evaluate `static_analysis` once memory search exists (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value. Open gap: `classify` does not check that a failing test shows the *claimed* bug (a test can fail because of another bug, or crash at another line). Measure first with the line-level localisation metric; if it is frequent, compare the crash line in the reviewed file with `finding.line` (± `LINE_TOLERANCE`) and return `inconclusive` on a mismatch |
 | 3 – Evaluation | reviewer, `benchmark/` | Dataset loaders, baselines, metrics (see §7) |
-| 4 – Observability | `observability/`, Docker, integration tests | Langfuse tracing, token/latency reports, Dockerfile + compose, `pytest -m llm` tests |
+| 4 – Observability | `observability/`, Docker, integration tests | Run the opt-in `llm` suite against the deployment model and inspect its Langfuse traces |
 
 The agent prompts in `agents/` are working baselines; their owners are free to improve them.
 

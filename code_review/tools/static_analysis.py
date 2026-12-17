@@ -51,7 +51,8 @@ def run_ruff(files: list[SourceFile]) -> list[StaticIssue]:
         #    --no-cache:  do not write a .ruff_cache into the temporary directory.
         completed = subprocess.run(
             [
-                sys.executable, "-m", "ruff", "check", "--isolated", "--exit-zero", "--no-cache",
+                # Keep the reviewed directory off Python's import path when starting Ruff.
+                sys.executable, "-I", "-m", "ruff", "check", "--isolated", "--exit-zero", "--no-cache",
                 "--select", RULES, "--output-format", "json", ".",
             ],
             cwd=workdir, capture_output=True, text=True, check=True, timeout=TIMEOUT_SECONDS,

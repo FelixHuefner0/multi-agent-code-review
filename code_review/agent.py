@@ -21,6 +21,9 @@ Run:  adk web .            (pick "code_review")
 import json
 
 from google.adk import Context, Event, Workflow
+from google.adk.apps import App
+
+from observability.plugin import ReviewTelemetry
 
 from . import memory
 from .agents.reviewer import rebuttal, reviewer
@@ -155,3 +158,5 @@ root_agent = Workflow(
         (decider, assemble_review),
     ],
 )
+
+app = App(name="code_review", root_agent=root_agent, plugins=[ReviewTelemetry()])
