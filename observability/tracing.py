@@ -14,23 +14,33 @@ from opentelemetry.trace import Tracer
 LOGGER = logging.getLogger(__name__)
 
 
+def langfuse_config() -> tuple[str, dict[str, str]] | None:
+    project_id = os.getenv("LANGFUSE_PROJECT_ID")
+    public_key = os.getenv("LANGFUSE_PUBLIC_KEY")
+    secret_key = os.getenv("LANGFUSE_SECRET_KEY")
+    base_url = (os.getenv("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com").rstrip("/")
+    if project_id and secret_key:
+        return base_url, {"Authorization": f"Bearer {secret_key}", "langfuse-project-id": project_id}
+    if public_key and secret_key:  # Older self-hosted deployments with key pairs.
+        auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode("ascii")
+        return base_url, {"Authorization": f"Basic {auth}"}
+    if project_id or public_key or secret_key:
+        LOGGER.warning("Langfuse requires a project ID (or legacy public key) and a secret key.")
+    return None
+
+
 def _exporters() -> list[OTLPSpanExporter]:
     exporters = []
     if endpoint := os.getenv("REVIEW_OTLP_TRACES_ENDPOINT"):
         exporters.append(OTLPSpanExporter(endpoint=endpoint, timeout=5))
 
-    public_key = os.getenv("LANGFUSE_PUBLIC_KEY")
-    secret_key = os.getenv("LANGFUSE_SECRET_KEY")
-    if public_key and secret_key:
-        base_url = (os.getenv("LANGFUSE_BASE_URL") or "https://cloud.langfuse.com").rstrip("/")
-        auth = base64.b64encode(f"{public_key}:{secret_key}".encode()).decode("ascii")
+    if config := langfuse_config():
+        base_url, headers = config
         exporters.append(OTLPSpanExporter(
             endpoint=f"{base_url}/api/public/otel/v1/traces",
-            headers={"Authorization": f"Basic {auth}", "x-langfuse-ingestion-version": "4"},
+            headers={**headers, "x-langfuse-ingestion-version": "4"},
             timeout=5,
         ))
-    elif public_key or secret_key:
-        LOGGER.warning("Langfuse requires both LANGFUSE_PUBLIC_KEY and LANGFUSE_SECRET_KEY.")
     return exporters
 
 

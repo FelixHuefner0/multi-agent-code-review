@@ -38,7 +38,8 @@ def no_real_llm(monkeypatch):
     """Every agent fails fast unless a test scripts it, so no test reaches a real model."""
     from code_review.agent import root_agent
 
-    for key in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "REVIEW_OTLP_TRACES_ENDPOINT", "REVIEW_REPORT_METRICS"):
+    for key in ("LANGFUSE_PROJECT_ID", "LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY",
+                "REVIEW_OTLP_TRACES_ENDPOINT", "REVIEW_REPORT_METRICS", "REVIEW_PRICES_USD_PER_MILLION"):
         monkeypatch.delenv(key, raising=False)
     for node in root_agent.graph.nodes:
         if hasattr(node, "model"):

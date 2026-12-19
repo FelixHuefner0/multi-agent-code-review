@@ -152,18 +152,23 @@ only in the session's events.
 
 ### Observability and deployment
 
-The ADK `App` registers a telemetry plugin for the runner and web UI. The plugin
-opens a span per review and a child span per model and tool call. It aggregates
-provider-reported token usage across model turns and measures wall-clock review
-latency. A private OpenTelemetry tracer provider exports only these spans.
-The CLI can write review metrics to stderr while stdout carries the review.
+The ADK `App` registers one telemetry plugin for the runner and web UI.
+Agent callbacks and wrappers on the five Python nodes record executed steps.
+Every invocation has its own root span. A step owns its model and tool spans,
+including separate steps on repeated validation. A private OpenTelemetry
+provider exports only these spans to Langfuse and/or an OTLP receiver.
+Each model call uses its requested model ID and reported token counts for
+cost estimation. Missing prices leave the total unknown. The CLI can emit
+metrics on stderr. A request-scoped collector returns them through FastAPI.
 
-Docker Compose serves the existing ADK web UI on a loopback port using the
-configured model. The container runs as a non-root user and its validator uses
-the static-analysis tools. Default tests exercise telemetry with scripted
-model responses. The `llm` suite uses a configured provider on two small
-correctness examples. CI builds the image and sends a guarded review through
-the web API to exercise session creation and the application without a model.
+Docker Compose serves the ADK UI on loopback port 8000 and FastAPI on 8001.
+`POST /review` calls the same `runner.review` as the CLI and returns the
+CodeReview, trace ID and metrics. Neither service mounts the Docker socket.
+Both run non-root with static validation. A host API can use the Docker
+sandbox. CI exercises guarded requests through both HTTP interfaces.
+Offline tests cover concurrent reviews, real loopback OTLP delivery with
+test credentials and repeated steps. The live checks and pricing configuration
+are described in the [deployment guide](../README.md#review-api-and-deployment-checks).
 
 ## 6. Ownership
 

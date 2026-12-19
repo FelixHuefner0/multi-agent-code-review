@@ -1,21 +1,35 @@
+x-runtime: &runtime
+  build: .
+  init: true
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    REVIEW_STATIC_ONLY: "1"
+    OLLAMA_API_BASE: ${OLLAMA_API_BASE:-http://host.docker.internal:11434}
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+
 services:
+  api:
+    <<: *runtime
+    command: ["python", "-m", "uvicorn", "code_review.api:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "127.0.0.1:${REVIEW_API_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).close()"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
   review:
-    build: .
-    init: true
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      REVIEW_STATIC_ONLY: "1"
-      OLLAMA_API_BASE: ${OLLAMA_API_BASE:-http://host.docker.internal:11434}
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    <<: *runtime
     ports:
       - "127.0.0.1:${REVIEW_PORT:-8000}:8000"
-    security_opt:
-      - no-new-privileges:true
-    cap_drop:
-      - ALL
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/list-apps', timeout=3).close()"]
       interval: 10s

@@ -43,7 +43,7 @@ result = await review(ReviewRequest(files=[{"path": "app.py", "content": source}
 
 ## Docker deployment
 
-Run the ADK web UI locally with Docker Compose 2.24 or newer. Copy `.env.example`
+Run FastAPI and the ADK web UI locally with Docker Compose 2.24 or newer. Copy `.env.example`
 to `.env` and select your model, then run:
 
 ```bash
@@ -56,6 +56,44 @@ the container connects to `http://host.docker.internal:11434` by default. On Lin
 configure Ollama to listen on an address reachable from the Docker bridge. The UI
 port on the host can be changed through `REVIEW_PORT`. Stop it with `docker compose down`.
 
+### Review API and deployment checks
+
+The API listens on http://127.0.0.1:8001 (`REVIEW_API_PORT`). Open
+[/docs](http://127.0.0.1:8001/docs) for Swagger UI. `GET /health` checks the
+process and reports the validation mode. The model and Langfuse are external
+dependencies. Both services are intended for local use and have no built-in authentication.
+
+```bash
+curl -sS http://127.0.0.1:8001/review -H 'Content-Type: application/json' \
+  -d '{"files":[{"path":"app.py","content":"def total(price, quantity): return price"}],"description":"Return the total price."}'
+```
+
+`POST /review` accepts a ReviewRequest with repository-relative file paths
+and optional diff and description. It returns `review` (CodeReview) and
+`metrics` (including ordered steps). Match `X-Trace-Id` to `metrics.trace_id`.
+Invalid input returns 422. Workflow failures return 502 with a generic message.
+Direct host execution of submitted code via `SANDBOX=local` is refused (503).
+For a host API with Docker sandbox validation, leave `REVIEW_STATIC_ONLY` unset,
+use `SANDBOX=docker` and run `python -m uvicorn code_review.api:app --port 8001`
+instead of the Compose API. The Compose services always use static validation.
+
+Run these checks from the repository root in the project virtual environment.
+The first request exercises the guard without a model. The second runs a
+synthetic example through the configured model and checks usage and cost
+coverage. It may incur provider fees. Add `--langfuse` to either command to
+poll the [Observations API v2](https://langfuse.com/docs/api-and-data-platform/features/public-api)
+for the same trace ID and step names. This needs read access to the project.
+
+```bash
+python -m observability.verify
+python -m observability.verify --live --langfuse
+python -m observability.verify --validator --langfuse
+```
+
+The validator demo uses an intentionally incorrect arithmetic function. It requires
+static validation and checks that Langfuse received the validator step, its model
+call and the mark_not_testable tool. A review without validation fails this check.
+
 ## Observability
 
 Set `REVIEW_REPORT_METRICS=1` in `.env` to emit one JSON record per review on
@@ -65,14 +103,32 @@ and the input, output and total tokens available from the model provider.
 If it is lower than `model_calls`, the report sums the counts that were available.
 A count with no data is `null`. A review with no model calls reports zero tokens.
 
-Set `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` to send traces to Langfuse.
+Each step records latency, status, model calls, available tokens and estimated
+USD cost. Configure `REVIEW_PRICES_USD_PER_MILLION` in `.env` with the exact
+LiteLLM model IDs used by the agents. For example, the following **illustrative**
+rates would price 1,000 input and 500 output tokens at USD 0.003.
+
+```dotenv
+REVIEW_PRICES_USD_PER_MILLION='{"openai/my-model":{"input":1.0,"output":4.0}}'
+```
+
+Costs are simple input/output estimates. They exclude cache discounts, taxes,
+hardware and energy. Local Ollama defaults to zero API fees unless overridden.
+If any call lacks pricing or required usage, the review estimate is `null`.
+`priced_calls` counts calls included in the estimate. Set the actual provider
+rates before comparing paid models.
+
+Set `LANGFUSE_PROJECT_ID` and `LANGFUSE_SECRET_KEY` for
+[Langfuse OTLP export](https://langfuse.com/integrations/native/opentelemetry).
+Legacy deployments may use `LANGFUSE_PUBLIC_KEY` in place of the project ID.
 `LANGFUSE_BASE_URL` defaults to the EU cloud endpoint and can point to your own
 Langfuse server. To also send traces to an OpenTelemetry collector, set
 `REVIEW_OTLP_TRACES_ENDPOINT` to its HTTP traces endpoint (including `/v1/traces`).
 Use a container-reachable address when running Compose. The trace contains the
-review, each model call and each tool call, with timing and status. Exports
+review, executed workflow steps, and their model and tool calls. Exports
 contain model names and usage counts. Prompts, source files, outputs and tool
-arguments stay outside the exported spans.
+arguments stay outside the exported spans. The selected model provider still
+receives code. Recreate the containers after changing `.env`.
 
 ## Benchmark
 
@@ -91,6 +147,7 @@ ruff check .      # lint
 
 ```
 code_review/
+  api.py              FastAPI POST /review, GET /health and OpenAPI docs
   agent.py            root_agent: the workflow graph + bookkeeping nodes
   config.py           model per agent from .env (LiteLLM)
   schemas.py          shared data contracts (ReviewRequest, Finding, CodeReview, ...)

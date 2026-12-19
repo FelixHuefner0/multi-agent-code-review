@@ -1,4 +1,8 @@
 google-adk[extensions,eval]>=2.15.0
+fastapi>=0.115,<1
+uvicorn>=0.30,<1
+httpx>=0.27,<1
+certifi
 litellm>=1.96.0
 python-dotenv>=1.0.0
 opentelemetry-sdk>=1.37.0,<2

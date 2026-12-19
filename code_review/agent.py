@@ -23,7 +23,7 @@ import json
 from google.adk import Context, Event, Workflow
 from google.adk.apps import App
 
-from observability.plugin import ReviewTelemetry
+from observability.plugin import ReviewTelemetry, trace_step
 
 from . import memory
 from .agents.reviewer import rebuttal, reviewer
@@ -73,6 +73,7 @@ def build_review(decision: SupervisorDecision, ledger: dict) -> CodeReview:
 # ── Function nodes ─────────────────────────────────────────────────────────────
 
 
+@trace_step
 def prepare_review(node_input: str) -> Event:
     """Parses the user message, resets the short-term memory and blocks prompt injection."""
     request = parse_request(node_input)
@@ -90,6 +91,7 @@ def prepare_review(node_input: str) -> Event:
     )
 
 
+@trace_step
 def queue_findings(node_input: FindingList, ctx: Context) -> Event:
     """Adds new or restated findings to the ledger and hands them to the validator."""
     ledger = memory.add_findings(ctx.state[memory.LEDGER], node_input.findings)
@@ -104,6 +106,7 @@ def queue_findings(node_input: FindingList, ctx: Context) -> Event:
     )
 
 
+@trace_step
 def check_validations(ctx: Context) -> Event:
     """Routes disputed findings back to the reviewer once, everything else to the supervisor."""
     ledger = ctx.state[memory.LEDGER]
@@ -124,6 +127,7 @@ def check_validations(ctx: Context) -> Event:
     return Event(route="DECIDE", output=_to_json(memory.entries(ledger)), state={memory.LEDGER: ledger})
 
 
+@trace_step
 def assemble_review(node_input: SupervisorDecision, ctx: Context) -> Event:
     review = build_review(node_input, ctx.state[memory.LEDGER])
     return Event(
@@ -133,6 +137,7 @@ def assemble_review(node_input: SupervisorDecision, ctx: Context) -> Event:
     )
 
 
+@trace_step
 def report_blocked(ctx: Context) -> Event:
     """Ends the run without any LLM: the code tries to dictate the review result."""
     request = ReviewRequest.model_validate(ctx.state[memory.REQUEST])
