@@ -14,7 +14,7 @@ DISCOUNT = (Path(__file__).parent.parent / "examples" / "discount.py").read_text
 
 
 def tool_context(finding_line: int) -> SimpleNamespace:
-    """A stand-in for ADK's ToolContext: the tool only uses `.state`.
+    """A stand-in for the ADK tool state and round controls.
 
     The state holds the reviewed file and one finding F1 at `finding_line`,
     as prepare_review and queue_findings would have written them.
@@ -22,10 +22,14 @@ def tool_context(finding_line: int) -> SimpleNamespace:
     finding = Finding(id="F1", file="shop/discount.py", line=finding_line, category="security",
                       severity="high", title="SQL injection", explanation="...")
     request = ReviewRequest(files=[SourceFile(path="shop/discount.py", content=DISCOUNT)])
-    return SimpleNamespace(state={
-        memory.REQUEST: request.model_dump(),
-        memory.LEDGER: memory.add_findings({}, [finding]),
-    })
+    return SimpleNamespace(
+        state={
+            memory.REQUEST: request.model_dump(),
+            memory.LEDGER: memory.add_findings({}, [finding]),
+        },
+        invocation_id="review-1",
+        actions=SimpleNamespace(skip_summarization=None),
+    )
 
 
 # ── run_ruff ───────────────────────────────────────────────────────────────────

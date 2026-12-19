@@ -26,7 +26,7 @@ from google.adk import Agent
 from .. import memory
 from ..config import generation_config, get_model
 from ..tools.guardrails import warn_on_injection
-from ..tools.validation_tools import mark_not_testable, run_test, static_analysis
+from ..tools.validation_tools import limit_validator_tool_calls, mark_not_testable, run_test, static_analysis
 
 STATIC_VALIDATION_INSTRUCTION = f"""You are a static code reviewer. The input is a JSON list of findings.
 For every finding, call mark_not_testable once with its ID and the reason
@@ -92,4 +92,5 @@ Code under review (line numbers are not part of the files):
     include_contents="none",
     generate_content_config=generation_config(),
     before_model_callback=warn_on_injection,
+    before_tool_callback=limit_validator_tool_calls,
 )

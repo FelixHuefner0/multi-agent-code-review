@@ -36,6 +36,7 @@ import ast
 import re
 import subprocess
 
+from google.adk.tools.base_tool import BaseTool
 from google.adk.tools.tool_context import ToolContext
 
 from .. import memory
@@ -64,7 +65,10 @@ LINE_TOLERANCE = 2
 # same call forever (qwen3.5:9b did so more than 20 times in two runs). A useful test took
 # at most 3 calls in our runs.
 MAX_TEST_CALLS = 4
-_TEST_CALLS = "run_test_calls"      # state key, used only in this file
+MAX_TOOL_CALLS_PER_FINDING = MAX_TEST_CALLS + 2
+_TEST_CALLS = "run_test_calls"
+_TOOL_CALLS = "validator_tool_calls"
+_REFUSED_MARKS = "mark_not_testable_refusals"
 
 
 def _crashed_in(output: str, paths: list[str]) -> bool:
@@ -221,14 +225,24 @@ def classify(exit_code: int, output: str, timed_out: bool, reviewed_paths: list[
     return "inconclusive"       # the test broke before it reached the reviewed code
 
 
-def _count_call(finding_id: str, tool_context: ToolContext) -> int:
-    """Counts the run_test calls for a finding; a new review or rebuttal round starts at 0."""
+def _count_round_call(state_key: str, bucket: str, tool_context: ToolContext) -> int:
+    """Count tool attempts independently for each review and rebuttal round."""
     current = [tool_context.invocation_id, tool_context.state.get(memory.DEBATE_ROUND, 0)]
-    saved = tool_context.state.get(_TEST_CALLS) or {}
+    saved = tool_context.state.get(state_key) or {}
     counts = saved["counts"] if saved.get("round") == current else {}
-    counts = {**counts, finding_id: counts.get(finding_id, 0) + 1}
-    tool_context.state[_TEST_CALLS] = {"round": current, "counts": counts}
-    return counts[finding_id]
+    counts = {**counts, bucket: counts.get(bucket, 0) + 1}
+    tool_context.state[state_key] = {"round": current, "counts": counts}
+    return counts[bucket]
+
+
+def limit_validator_tool_calls(*, tool: BaseTool, args: dict, tool_context: ToolContext) -> dict | None:
+    """Stop the validator when its current batch has exhausted the tool budget."""
+    pending = max(1, len(tool_context.state.get(memory.PENDING, [])))
+    limit = MAX_TOOL_CALLS_PER_FINDING * pending
+    if _count_round_call(_TOOL_CALLS, "total", tool_context) <= limit:
+        return None
+    tool_context.actions.skip_summarization = True
+    return {"error": f"The validator reached its {limit}-call tool budget for this round."}
 
 
 def _store(tool_context: ToolContext, validation: Validation) -> None:
@@ -282,7 +296,7 @@ def run_test(finding_id: str, test_code: str, tool_context: ToolContext) -> dict
     Returns:
         The verdict ('confirmed', 'refuted' or 'inconclusive') and the test output.
     """
-    calls = _count_call(finding_id, tool_context)
+    calls = _count_round_call(_TEST_CALLS, finding_id, tool_context)
     if calls > MAX_TEST_CALLS + 1:
         # The model ignored the error below, so end its turn. check_validations makes
         # findings without a verdict inconclusive.
@@ -350,8 +364,12 @@ def mark_not_testable(finding_id: str, reason: str, tool_context: ToolContext) -
     entry = tool_context.state.get(memory.LEDGER, {}).get(finding_id)
     validation = entry and entry["validation"]
     if validation and validation["verdict"] != "not_testable":
-        return {"finding_id": finding_id,
-                "error": f"{finding_id} already has a test verdict: {validation['verdict']}. It is kept."}
+        if _count_round_call(_REFUSED_MARKS, finding_id, tool_context) >= 2:
+            tool_context.actions.skip_summarization = True
+        return {
+            "finding_id": finding_id, "verdict": validation["verdict"], "evidence": validation["evidence"],
+            "error": f"{finding_id} already has a test verdict: {validation['verdict']}. It is kept.",
+        }
 
     # ruff runs here instead of trusting the LLM to copy its results: a model that calls
     # static_analysis and mark_not_testable in the same turn has not seen the result yet.

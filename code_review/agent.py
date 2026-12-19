@@ -58,8 +58,7 @@ def _to_json(ledger_entries: list[LedgerEntry]) -> str:
 
 
 def build_review(decision: SupervisorDecision, ledger: dict) -> CodeReview:
-    """Confirmed findings are always reported, refuted ones never. The supervisor
-    only chooses among the findings that could not be tested."""
+    """Keep confirmed and selected unverified findings, then apply the severity rule."""
     findings = []
     for entry in memory.entries(ledger):
         verdict = entry.validation.verdict if entry.validation else "inconclusive"
@@ -67,7 +66,8 @@ def build_review(decision: SupervisorDecision, ledger: dict) -> CodeReview:
         if keep:
             evidence = entry.validation.evidence if entry.validation else ""
             findings.append(ReviewedFinding(**entry.finding.model_dump(), verdict=verdict, evidence=evidence))
-    return CodeReview(summary=decision.summary, recommendation=decision.recommendation, findings=findings)
+    recommendation = "request_changes" if any(finding.severity in ("high", "critical") for finding in findings) else "approve"
+    return CodeReview(summary=decision.summary, recommendation=recommendation, findings=findings)
 
 
 # ── Function nodes ─────────────────────────────────────────────────────────────
