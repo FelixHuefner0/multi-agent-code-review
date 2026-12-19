@@ -8,10 +8,10 @@ from google.adk.sessions import BaseSessionService, InMemorySessionService
 from google.genai import types
 
 from . import memory
-from .agent import root_agent
+from .agent import app
 from .schemas import CodeReview, ReviewRequest
 
-APP_NAME = "code_review"
+APP_NAME = app.name
 
 
 async def review(
@@ -21,7 +21,7 @@ async def review(
 ) -> CodeReview:
     """Runs the whole multi-agent review for one request in a fresh session."""
     session_service = session_service or InMemorySessionService()
-    runner = Runner(agent=root_agent, app_name=APP_NAME, session_service=session_service)
+    runner = Runner(app=app, session_service=session_service)
     session = await session_service.create_session(app_name=APP_NAME, user_id=user_id)
     message = types.Content(role="user", parts=[types.Part(text=request.model_dump_json())])
 

@@ -12,6 +12,8 @@ are always reported and refuted ones never are (see agent.assemble_review).
 It only decides about findings that could not be tested.
 """
 
+import os
+
 from google.adk import Agent
 
 from .. import memory
@@ -22,7 +24,7 @@ from ..tools.long_term_memory import recall_for_decider, remember_after_decider
 
 planner = Agent(
     name="supervisor_planner",
-    model=get_model("supervisor"),
+    model=get_model("supervisor", reasoning_effort=os.getenv("PLANNER_REASONING_EFFORT") or None),
     description="Plans the code review.",
     instruction=f"""You lead a code review team. Read the change below and write a short review plan
 for the reviewer. Do not list findings yourself.

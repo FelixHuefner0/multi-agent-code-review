@@ -38,8 +38,8 @@ supervisor_decider → assemble_review → CodeReview
 | `assemble_review` | function | Builds the final `CodeReview` from the ledger |
 
 The control flow is a fixed ADK 2.x `Workflow` graph. LLMs make the judgements
-inside the steps; plain Python does the bookkeeping and routing. That keeps
-runs reproducible and every step visible as its own span in the trace.
+inside the steps. Plain Python handles bookkeeping and routing. The steps are
+visible in ADK's event stream.
 
 **Verdict rule.** A finding reproduced by a test (`confirmed`) is always
 reported; a finding a test contradicts (`refuted`) is never reported, even
@@ -155,7 +155,7 @@ only in the session's events.
 | Structured outputs on a critical tool | `run_test(finding_id: str, test_code: str)` has a typed JSON schema from its signature, and its result is stored as a Pydantic `Validation`; reviewer/decider use `output_schema`. A nested Pydantic argument (`BugCheck`) was dropped: qwen3 then left out a closing brace and Ollama discarded the whole tool call |
 | Short-term memory | `memory.py`: fixed state keys, findings ledger with a reducer, context budget for the code |
 | Long-term memory | `tools/long_term_memory.py`: confirmed findings of earlier reviews (with a count of the reviews that found them) and embeddings (LiteLLM, default `nomic-embed-text` via Ollama), stored with SQLAlchemy Core (SQLite by default, Postgres via `LONG_TERM_MEMORY_URL`), similarity with numpy. Callbacks on the decider: recall before the model call (untested findings only), store after the agent. Blocked reviews are never stored; failures only log a warning. Sessions of `adk web` persist in SQLite (ADK local storage) or any SQLAlchemy URL via `--session_service_uri`. *Open:* wiring in `agents/supervisor.py` (P1); measuring the effect on precision (P3, `LONG_TERM_MEMORY=off`/`on`) |
-| Tracing (OpenTelemetry, tokens, latency) | *(P4, open)* Langfuse via OpenTelemetry instrumentation of ADK |
+| Tracing (OpenTelemetry, tokens, latency) | ADK plugin in `observability/`, OTLP/HTTP export to Langfuse and optional collector, per-review token and latency reports |
 
 ## 5. Shared interfaces (change only with the team)
 
@@ -167,6 +167,26 @@ only in the session's events.
   The validator passes `reasoning_effort="none"`: with thinking on, qwen3 often put its
   tool calls only into the thought part, so no tool ran (`MODEL_RETURNED_NO_CONTENT`).
 
+### Observability and deployment
+
+The ADK `App` registers one telemetry plugin for the runner and web UI.
+Agent callbacks and wrappers on the five Python nodes record executed steps.
+Every invocation has its own root span. A step owns its model and tool spans,
+including separate steps on repeated validation. A private OpenTelemetry
+provider exports only these spans to Langfuse and/or an OTLP receiver.
+Each model call uses its requested model ID and reported token counts for
+cost estimation. Missing prices leave the total unknown. The CLI can emit
+metrics on stderr. A request-scoped collector returns them through FastAPI.
+
+Docker Compose serves the ADK UI on loopback port 8000 and FastAPI on 8001.
+`POST /review` calls the same `runner.review` as the CLI and returns the
+CodeReview, trace ID and metrics. Neither service mounts the Docker socket.
+Both run non-root with static validation. A host API can use the Docker
+sandbox. CI exercises guarded requests through both HTTP interfaces.
+Offline tests cover concurrent reviews, real loopback OTLP delivery with
+test credentials and repeated steps. The live checks and pricing configuration
+are described in the [deployment guide](../README.md#review-api-and-deployment-checks).
+
 ## 6. Ownership
 
 | Person | Owns | Next steps |
@@ -174,7 +194,7 @@ only in the session's events.
 | 1 – Architecture | `agent.py`, `config.py`, `schemas.py`, `memory.py`, `runner.py`, supervisor | Keep the graph and contracts stable; review integration PRs |
 | 2 – Tools & Memory | `tools/`, validator, guardrails | Done: static-analysis tool, sandbox hardening, prompt-injection guardrails, long-term memory (SQLite, Postgres-ready). Next: Postgres together with the Docker setup (P4); user preferences need a way for the user to mark findings, which does not exist yet. Re-evaluate `static_analysis` (ablation with/without it): `mark_not_testable` already attaches the ruff evidence, so the tool may no longer add value. Open gap: `classify` does not check that a failing test shows the *claimed* bug (a test can fail because of another bug, or crash at another line). Measure first with the line-level localisation metric; if it is frequent, compare the crash line in the reviewed file with `finding.line` (± `LINE_TOLERANCE`) and return `inconclusive` on a mismatch |
 | 3 – Evaluation | reviewer, `benchmark/` | Dataset loaders, baselines, metrics (see §7) |
-| 4 – Observability | `observability/`, Docker, integration tests | Langfuse tracing, token/latency reports, Dockerfile + compose, `pytest -m llm` tests |
+| 4 – Observability | `observability/`, Docker, integration tests | Run the opt-in `llm` suite against the deployment model and inspect its Langfuse traces |
 
 The agent prompts in `agents/` are working baselines; their owners are free to improve them.
 

@@ -11,6 +11,7 @@ from code_review.runner import review
 from code_review.schemas import ReviewRequest
 from code_review.tools import validation_tools
 from code_review.tools.sandbox import SandboxResult
+from observability.plugin import capture_metrics
 from tests.conftest import text, tool_call
 
 CODE = "def mean(xs):\n    return sum(xs) / len(xs) - 1\n"
@@ -45,7 +46,13 @@ async def test_confirmed_kept_refuted_dropped_after_one_rebuttal(script, fake_sa
     rebuttal_llm = script(rebuttal, [text({"findings": [finding("F2", "Empty list crash, restated")]})])
     script(decider, [text({"summary": "One bug.", "recommendation": "request_changes", "keep_unverified": []})])
 
-    result = await review(REQUEST)
+    with capture_metrics() as metrics:
+        result = await review(REQUEST)
+
+    names = [step["name"] for step in metrics["steps"]]
+    assert names.count("validator") == 2
+    assert names.count("reviewer_rebuttal") == 1
+    assert metrics["estimated_cost_usd"] is None
 
     assert [f.id for f in result.findings] == ["F1"]
     assert result.findings[0].verdict == "confirmed"

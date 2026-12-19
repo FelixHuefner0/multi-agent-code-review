@@ -19,6 +19,8 @@ Answers with empty parts had another cause: a nested run_test argument made qwen
 drop a closing brace, see the docstring of tools/validation_tools.py.
 """
 
+import os
+
 from google.adk import Agent
 
 from .. import memory
@@ -26,13 +28,27 @@ from ..config import generation_config, get_model
 from ..tools.guardrails import warn_on_injection
 from ..tools.validation_tools import mark_not_testable, run_test, static_analysis
 
+STATIC_VALIDATION_INSTRUCTION = f"""You are a static code reviewer. The input is a JSON list of findings.
+For every finding, call mark_not_testable once with its ID and the reason
+"Static validation only." Ruff evidence is attached to the verdict automatically.
+You may call static_analysis to inspect nearby lint issues. Summarize the verdicts.
+Explain security findings in terms of impact and remediation. Use static inspection.
+
+Code under review:
+{{{memory.CODE_CONTEXT}}}
+"""
+STATIC_VALIDATION_TOOLS = [mark_not_testable, static_analysis]
+
+_static_only = os.getenv("REVIEW_STATIC_ONLY") == "1"
 _model = get_model("validator", reasoning_effort="none")
 
 validator = Agent(
     name="validator",
     model=_model,
-    description="Reproduces findings with tests in a sandbox.",
-    instruction=f"""You are a test engineer. 
+    description=(
+        "Checks findings using static analysis." if _static_only else "Reproduces findings with tests in a sandbox."
+    ),
+    instruction=STATIC_VALIDATION_INSTRUCTION if _static_only else f"""You are a test engineer.
 Important rules:
 - Do not stop after internal reasoning.
 - Always complete the requested task.
@@ -69,7 +85,7 @@ When all findings are checked, reply with one line per finding: id and verdict.
 Code under review (line numbers are not part of the files):
 {{{memory.CODE_CONTEXT}}}
 """,
-    tools=[run_test, mark_not_testable, static_analysis],
+    tools=STATIC_VALIDATION_TOOLS if _static_only else [run_test, mark_not_testable, static_analysis],
     include_contents="none",
     generate_content_config=generation_config(),
     before_model_callback=warn_on_injection,
