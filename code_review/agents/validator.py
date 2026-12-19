@@ -48,7 +48,8 @@ Give every finding exactly one verdict, with exactly one of these two tools:
 - run_test (preferred): write a standalone Python script that imports the reviewed code and
   asserts the CORRECT behaviour on an input that triggers the claimed bug. The script must fail
   if the bug is real and pass if it is not. Do not fix or copy the reviewed code into the test.
-  Never wrap the call in try/except Exception: a crash must make the test fail.
+  Write plain asserts without try/except: a crash must make the test fail. Expect an exception
+  only if the docstring says that the code raises it, and then catch exactly that exception.
   Use only the standard library and plain assert statements (no pytest).
   Example: run_test(finding_id="F1", test_code="from app import f\\nassert f(0) == 1")
 - mark_not_testable: only if no executable test is possible (design issues, or code that

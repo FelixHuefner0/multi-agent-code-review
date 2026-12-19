@@ -131,6 +131,42 @@ def test_run_test_refuses_a_catch_all(sandbox_calls, handler):
     assert context.state[memory.LEDGER]["F1"]["validation"] is None
 
 
+EXPECTS_EXCEPTION = "from pkg.calc import add\ntry:\n    add(None, 1)\nexcept TypeError:\n    pass\n"
+
+
+@pytest.mark.parametrize(
+    "test_code",
+    [EXPECTS_EXCEPTION,
+     "import pytest\nwith pytest.raises(TypeError):\n    add(None, 1)\n",
+     "from pytest import raises\nwith raises(TypeError):\n    add(None, 1)\n",
+     "import contextlib\nwith contextlib.suppress(TypeError):\n    add(None, 1)\n"],
+    ids=["except", "pytest.raises", "raises", "suppress"],
+)
+def test_pass_with_an_expected_exception_is_inconclusive(sandbox_calls, test_code):
+    """Such a test may pass because the claimed crash happens, so it must not refute the finding."""
+    context = tool_context()
+
+    result = run_test("F1", test_code, context)
+
+    validation = context.state[memory.LEDGER]["F1"]["validation"]
+    assert result["verdict"] == validation["verdict"] == "inconclusive"
+    assert validation["evidence"] == validation_tools.EXPECTED_EXCEPTION_NOTE
+
+
+def test_plain_assert_still_refutes(sandbox_calls):
+    result = run_test("F1", "from pkg.calc import add\nassert add(1, 2) == 3\n", tool_context())
+
+    assert result["verdict"] == "refuted"
+
+
+def test_failing_test_with_an_expected_exception_still_confirms(monkeypatch):
+    """The promised exception did not come: the test fails, so the bug is real."""
+    failed = SandboxResult(exit_code=1, output=HEADER + TEST_FRAME + "AssertionError: no TypeError\n")
+    monkeypatch.setattr(validation_tools, "run_python", lambda files, test_code: failed)
+
+    assert run_test("F1", EXPECTS_EXCEPTION, tool_context())["verdict"] == "confirmed"
+
+
 def test_local_sandbox_runs_test_against_files(monkeypatch):
     monkeypatch.setenv("SANDBOX", "local")
     files = [SourceFile(path="pkg/calc.py", content="def add(a, b):\n    return a - b\n")]

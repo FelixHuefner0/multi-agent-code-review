@@ -5,6 +5,7 @@ Owner: Person 2 (Tools & Security). This is a minimal baseline.
 The verdict comes from executing a test, not from the LLM's opinion:
 
     test passes                                        → refuted   (the claimed bug does not show up)
+    test passes, but it expects an exception           → inconclusive (the exception may be the bug itself)
     AssertionError                                     → confirmed (the code gives a wrong result)
     other exception raised inside a reviewed file      → confirmed (the code crashes)
     other exception raised only in the test script     → inconclusive (the test itself is broken)
@@ -120,6 +121,36 @@ def _catch_all_lines(test_code: str) -> list[int]:
     return sorted(lines)
 
 
+# pytest.raises, unittest's assertRaises and contextlib.suppress.
+_EXPECTS_EXCEPTION = {"raises", "assertRaises", "assertRaisesRegex", "suppress"}
+
+EXPECTED_EXCEPTION_NOTE = (
+    "The test passed, but it expects an exception, so it does not show whether that "
+    "exception is the correct behaviour or the claimed bug."
+)
+
+
+def _expects_exception(test_code: str) -> bool:
+    """True if the test catches or expects an exception, e.g. `except TypeError: pass`.
+
+    Such a test is often inverted: it passes because the claimed crash happens, and the
+    real bug would become `refuted`. The syntax cannot tell it apart from a correct test
+    of a documented exception, so run_test makes a pass inconclusive.
+    """
+    try:
+        tree = ast.parse(test_code)
+    except SyntaxError:
+        return False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ExceptHandler):
+            return True
+        if isinstance(node, ast.Call):
+            name = getattr(node.func, "attr", getattr(node.func, "id", None))
+            if name in _EXPECTS_EXCEPTION:
+                return True
+    return False
+
+
 def _module(path: str) -> str:
     """Import name of a reviewed file: 'src/app.py' -> 'src.app'."""
     return path.removesuffix(".py").replace("/", ".")
@@ -209,8 +240,12 @@ def run_test(finding_id: str, test_code: str, tool_context: ToolContext) -> dict
                          "specific exception the correct code raises."}
     result = run_python(request.files, test_code)
     verdict = classify(result.exit_code, result.output, result.timed_out, [file.path for file in request.files])
-    _store(tool_context, Validation(finding_id=finding_id, verdict=verdict, evidence=result.output[-500:]))
-    return {"finding_id": finding_id, "verdict": verdict, "output": result.output}
+    output = result.output
+    if verdict == "refuted" and _expects_exception(test_code):
+        verdict = "inconclusive"
+        output = f"{output}\n{EXPECTED_EXCEPTION_NOTE}".strip()
+    _store(tool_context, Validation(finding_id=finding_id, verdict=verdict, evidence=output[-500:]))
+    return {"finding_id": finding_id, "verdict": verdict, "output": output}
 
 
 def mark_not_testable(finding_id: str, reason: str, tool_context: ToolContext) -> dict:
