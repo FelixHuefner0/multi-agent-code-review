@@ -54,6 +54,13 @@ verdict is `inconclusive`, as for syntax/import errors and timeouts. A network
 error is `inconclusive` too: the sandbox has no network, so the crash says
 nothing about the code. A test verdict cannot be replaced by `mark_not_testable`.
 
+A test that passes but expects an exception (`except TypeError: pass`,
+`pytest.raises`) is `inconclusive`, not `refuted`: it is often inverted and passes
+*because* the claimed crash happens. Its syntax is the same as that of a correct
+test of a documented exception, so the supervisor decides. If such a test fails, it
+still means `confirmed`. Inverted tests without an exception, e.g. an assert on the
+wrong value, are not detected.
+
 `run_test` refuses two kinds of test without running them and tells the
 validator how to fix them: a test that redefines a function or class of the
 reviewed code (it checks its copy, not the code), and a test with `except:`,
