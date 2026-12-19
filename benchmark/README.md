@@ -170,7 +170,7 @@ The local JSON reports findings, recommendations, elapsed time, token counts, an
 
 ## Held-out workflow comparison
 
-The final workflow runner uses all 40 fixed holdout pairs, with a separate session for each of the 80 code versions per model. The same ADK workflow runs for every profile. HumanEvalFix and SWR-Bench use prepared sandbox checks when a check covers the finding. CWEval uses defensive static validation. Long-term memory is disabled, and each review has a 180-second limit.
+The final workflow runner uses all 40 fixed holdout pairs, with a separate session for each of the 80 code versions per model. The same ADK workflow runs for every profile. HumanEvalFix and SWR-Bench use prepared sandbox checks when a check covers the finding. CWEval uses defensive static validation. Long-term memory is disabled, and reviews default to a 180-second limit.
 
 From Windows with Docker available in Ubuntu WSL, validate the fixed inputs and run a profile:
 
@@ -181,7 +181,7 @@ From Windows with Docker available in Ubuntu WSL, validate the fixed inputs and 
 
 `terra` and `sol` use the signed-in Codex CLI at `low`. `sonnet` uses the signed-in Claude CLI at `low`. `qwen` uses the i7 tunnel with thinking disabled. Keep Qwen at one shard to measure the local model without concurrent requests. For cloud profiles, use separate output paths and a common `--shards` count when dividing the pairs across processes.
 
-The runner checkpoints after each review. Use `--resume` with the same settings to continue an interrupted shard. To repeat invalid outputs, pass the previous checkpoint files with `--retry-from` and write to a new output file. Keep first-attempt failures in the report. Review the saved findings against the reference causes before reporting accuracy, since different phrasing can defeat the automatic scorer.
+The runner checkpoints after each review. Use `--resume` with the same settings to continue an interrupted shard. To continue with a longer deadline, use `--timeout-seconds 900 --continue-from <previous-checkpoint>` and write to a new output file. The runner keeps successful reviews and their original deadlines. Add `--retry-failed-once` to retry timeouts, invalid outputs, and runtime errors after the first pass. The checkpoint retains failed attempts separately from the latest result for each review. `--retry-from` can also run just the invalid outputs from an earlier checkpoint. Review the saved findings against the reference causes before reporting accuracy, since different phrasing can defeat the automatic scorer.
 
 ## Rescore saved reviews
 
