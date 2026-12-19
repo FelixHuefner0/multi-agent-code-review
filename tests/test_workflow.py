@@ -120,3 +120,17 @@ async def test_static_analysis_evidence_reaches_the_review(script):
                     for part in content.parts if part.function_response]
     assert tool_results[0].name == "static_analysis"
     assert tool_results[0].response["issues"][0]["code"] == "S608"
+
+
+@pytest.mark.asyncio
+async def test_repeating_validator_is_stopped(script, fake_sandbox):
+    """A model that repeats run_test forever must not block the review."""
+    script(planner, [text("Look at line 2.")])
+    script(reviewer, [text({"findings": [finding("F1", "Off by one")]})])
+    validator_llm = script(validator, [check("F1", "FAILS") for _ in range(50)])
+    script(decider, [text({"summary": "One bug.", "recommendation": "request_changes", "keep_unverified": []})])
+
+    result = await review(REQUEST)
+
+    assert len(validator_llm.requests) == validation_tools.MAX_TEST_CALLS + 2
+    assert [f.verdict for f in result.findings] == ["confirmed"]

@@ -67,9 +67,11 @@ Give every finding exactly one verdict, with exactly one of these two tools:
   Write plain asserts without try/except: a crash must make the test fail. Expect an exception
   only if the docstring says that the code raises it, and then catch exactly that exception.
   Use only the standard library and plain assert statements (no pytest).
+  Test what the code does, never its source text (no inspect.getsource).
   Example: run_test(finding_id="F1", test_code="from app import f\\nassert f(0) == 1")
-- mark_not_testable: only if no executable test is possible (design issues, or code that
-  needs a network, an external database or user interaction). The reason is one sentence
+- mark_not_testable: only if no executable test is possible (design issues, hardcoded
+  credentials, or code that needs a network, an external database or user interaction).
+  The reason is one sentence
   on why no test is possible, e.g. "Needs a running web server." The static analysis
   result is attached to the evidence automatically.
 

@@ -15,6 +15,9 @@ The verdict comes from executing a test, not from the LLM's opinion:
                                                          (it would check its copy, not the code)
     test catches every exception (except Exception)    → not run, error to the validator
                                                          (it passes whenever the code crashes)
+    test reads the source (inspect.getsource)          → not run, error to the validator
+                                                         (it checks text, not behaviour)
+    more than MAX_TEST_CALLS calls for one finding     → not run; the next call ends the validator
 
 The tools take flat, typed arguments; ADK turns the signatures and docstrings
 into JSON schemas (structured tool input). run_test used to take one nested
@@ -54,6 +57,12 @@ _FRAME = re.compile(r'File "([^"]+)", line \d+')
 
 # Static analysis issues this many lines above or below a finding still belong to it.
 LINE_TOLERANCE = 2
+
+# run_test calls per finding and round, refused tests included. Small models can repeat the
+# same call forever (qwen3.5:9b did so more than 20 times in two runs). A useful test took
+# at most 3 calls in our runs.
+MAX_TEST_CALLS = 4
+_TEST_CALLS = "run_test_calls"      # state key, used only in this file
 
 
 def _crashed_in(output: str, paths: list[str]) -> bool:
@@ -151,6 +160,27 @@ def _expects_exception(test_code: str) -> bool:
     return False
 
 
+_READS_SOURCE = {"getsource", "getsourcelines"}
+
+
+def _reads_source(test_code: str) -> bool:
+    """True if the test uses inspect.getsource or inspect.getsourcelines.
+
+    Such a test searches the text of the code, e.g. `assert "try:" in source`, so its
+    verdict says nothing about what the code does. A test that does not parse is left to
+    the sandbox.
+    """
+    try:
+        tree = ast.parse(test_code)
+    except SyntaxError:
+        return False
+    return any(
+        (isinstance(node, ast.Attribute) and node.attr in _READS_SOURCE)
+        or (isinstance(node, ast.alias) and node.name in _READS_SOURCE)     # from inspect import getsource
+        for node in ast.walk(tree)
+    )
+
+
 def _module(path: str) -> str:
     """Import name of a reviewed file: 'src/app.py' -> 'src.app'."""
     return path.removesuffix(".py").replace("/", ".")
@@ -168,6 +198,16 @@ def classify(exit_code: int, output: str, timed_out: bool, reviewed_paths: list[
     if _crashed_in(output, reviewed_paths):
         return "confirmed"      # the reviewed code itself raised
     return "inconclusive"       # the test broke before it reached the reviewed code
+
+
+def _count_call(finding_id: str, tool_context: ToolContext) -> int:
+    """Counts the run_test calls for a finding; a new review or rebuttal round starts at 0."""
+    current = [tool_context.invocation_id, tool_context.state.get(memory.DEBATE_ROUND, 0)]
+    saved = tool_context.state.get(_TEST_CALLS) or {}
+    counts = saved["counts"] if saved.get("round") == current else {}
+    counts = {**counts, finding_id: counts.get(finding_id, 0) + 1}
+    tool_context.state[_TEST_CALLS] = {"round": current, "counts": counts}
+    return counts[finding_id]
 
 
 def _store(tool_context: ToolContext, validation: Validation) -> None:
@@ -221,6 +261,16 @@ def run_test(finding_id: str, test_code: str, tool_context: ToolContext) -> dict
     Returns:
         The verdict ('confirmed', 'refuted' or 'inconclusive') and the test output.
     """
+    calls = _count_call(finding_id, tool_context)
+    if calls > MAX_TEST_CALLS + 1:
+        # The model ignored the error below, so end its turn. check_validations makes
+        # findings without a verdict inconclusive.
+        tool_context.actions.skip_summarization = True
+    if calls > MAX_TEST_CALLS:
+        return {"finding_id": finding_id,
+                "error": f"No more tests for {finding_id}: {MAX_TEST_CALLS} calls were made. If it has no "
+                         "verdict yet, use mark_not_testable. Then go on with the next finding."}
+
     request = ReviewRequest.model_validate(tool_context.state[memory.REQUEST])
     copied = _copied_definitions(request.files, test_code)
     if copied:
@@ -238,6 +288,11 @@ def run_test(finding_id: str, test_code: str, tool_context: ToolContext) -> dict
                 "error": f"The test catches every exception (line {lines}). A test must fail when "
                          "the bug is real: call the code without try/except, or catch only the "
                          "specific exception the correct code raises."}
+    if _reads_source(test_code):
+        return {"finding_id": finding_id,
+                "error": "The test reads the source code instead of running it. Call the code and "
+                         "check its result. If the finding cannot be shown by running the code, "
+                         "use mark_not_testable."}
     result = run_python(request.files, test_code)
     verdict = classify(result.exit_code, result.output, result.timed_out, [file.path for file in request.files])
     output = result.output

@@ -61,13 +61,22 @@ test of a documented exception, so the supervisor decides. If such a test fails,
 still means `confirmed`. Inverted tests without an exception, e.g. an assert on the
 wrong value, are not detected.
 
-`run_test` refuses two kinds of test without running them and tells the
+`run_test` refuses three kinds of test without running them and tells the
 validator how to fix them: a test that redefines a function or class of the
-reviewed code (it checks its copy, not the code), and a test with `except:`,
+reviewed code (it checks its copy, not the code), a test with `except:`,
 `except Exception` or `except BaseException` (it passes whenever the code
-crashes, so a real bug would become `refuted`). Both were common with qwen3:14b,
-and the long-term memory would keep their wrong verdicts. If the validator gives
-up, the finding becomes `inconclusive`.
+crashes, so a real bug would become `refuted`), and a test that reads the source
+with `inspect.getsource` (it checks text, not behaviour; such findings belong to
+`mark_not_testable`). They were common with qwen3:14b and qwen3.5:9b, and the
+long-term memory would keep their wrong verdicts. If the validator gives up, the
+finding becomes `inconclusive`.
+
+For every finding, `run_test` accepts at most four calls per round
+(`MAX_TEST_CALLS`), refused tests included; if the model ignores the error, the tool
+ends the validator's turn and unchecked findings become `inconclusive`. Without the
+limit, qwen3.5:9b repeated the same call until the run was aborted. Within the limit
+a finding can be tested again, also after `confirmed`, so the model can correct a
+test that failed for the wrong reason. The last verdict counts.
 
 ## 3. Design decisions and their basis
 
