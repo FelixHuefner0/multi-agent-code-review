@@ -186,6 +186,36 @@ def test_run_test_refuses_to_read_the_source(sandbox_calls, test_code):
     assert context.state[memory.LEDGER]["F1"]["validation"] is None
 
 
+@pytest.mark.parametrize(
+    "test_code",
+    ["from pkg.calc import add\n\ndef test_add():\n    assert add(1, 2) == 4\n",
+     "from pkg.calc import add\n\nasync def test_add():\n    assert add(1, 2) == 4\n",
+     ("from pkg.calc import add\n\ndef test_ok():\n    assert add(1, 2) == 3\n\n"
+     "def test_add():\n    assert add(1, 2) == 4\n\ntest_ok()\n")],
+    ids=["function", "async function", "only one of two is called"],
+)
+def test_run_test_refuses_a_test_that_is_never_called(sandbox_calls, test_code):
+    """Its asserts never run, so the script passes and would refute a real bug."""
+    context = tool_context()
+
+    result = run_test("F1", test_code, context)
+
+    assert "never calls test_add," in result["error"]
+    assert sandbox_calls == []
+    assert context.state[memory.LEDGER]["F1"]["validation"] is None
+
+
+@pytest.mark.parametrize(
+    "call",
+    ["test_add()", "if __name__ == '__main__':\n    test_add()", "for test in [test_add]:\n    test()"],
+    ids=["call", "main guard", "list of tests"],
+)
+def test_run_test_runs_a_test_function_that_is_called(sandbox_calls, call):
+    test_code = f"from pkg.calc import add\n\ndef test_add():\n    assert add(1, 2) == 3\n\n{call}\n"
+
+    assert run_test("F1", test_code, tool_context())["verdict"] == "refuted"
+
+
 def test_run_test_calls_are_limited(sandbox_calls):
     context = tool_context()
     test_code = "from pkg.calc import add\nassert add(1, 2) == 3\n"

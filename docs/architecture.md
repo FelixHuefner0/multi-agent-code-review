@@ -61,13 +61,14 @@ test of a documented exception, so the supervisor decides. If such a test fails,
 still means `confirmed`. Inverted tests without an exception, e.g. an assert on the
 wrong value, are not detected.
 
-`run_test` refuses three kinds of test without running them and tells the
+`run_test` refuses four kinds of test without running them and tells the
 validator how to fix them: a test that redefines a function or class of the
 reviewed code (it checks its copy, not the code), a test with `except:`,
 `except Exception` or `except BaseException` (it passes whenever the code
-crashes, so a real bug would become `refuted`), and a test that reads the source
+crashes, so a real bug would become `refuted`), a test that reads the source
 with `inspect.getsource` (it checks text, not behaviour; such findings belong to
-`mark_not_testable`). They were common with qwen3:14b and qwen3.5:9b, and the
+`mark_not_testable`), and a test whose `test_...` function is never called (the
+script checks nothing and passes, which once refuted a real SQL injection). They were common with qwen3:14b and qwen3.5:9b, and the
 long-term memory would keep their wrong verdicts. If the validator gives up, the
 finding becomes `inconclusive`.
 

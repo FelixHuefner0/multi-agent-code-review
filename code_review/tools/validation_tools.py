@@ -17,6 +17,8 @@ The verdict comes from executing a test, not from the LLM's opinion:
                                                          (it passes whenever the code crashes)
     test reads the source (inspect.getsource)          → not run, error to the validator
                                                          (it checks text, not behaviour)
+    test function is defined but never called          → not run, error to the validator
+                                                         (nothing is checked, so it always passes)
     more than MAX_TEST_CALLS calls for one finding     → not run; the next call ends the validator
 
 The tools take flat, typed arguments; ADK turns the signatures and docstrings
@@ -181,6 +183,25 @@ def _reads_source(test_code: str) -> bool:
     )
 
 
+def _uncalled_tests(test_code: str) -> list[str]:
+    """Names of test functions that the script defines but never uses.
+
+    Models write `def test_x(): ...` as for pytest, but the sandbox runs a plain script:
+    the body never runs, the script passes and a real bug would become `refuted`.
+    A test that does not parse is left to the sandbox.
+    """
+    try:
+        tree = ast.parse(test_code)
+    except SyntaxError:
+        return []
+    used = {node.id for node in ast.walk(tree) if isinstance(node, ast.Name)}
+    return [
+        node.name for node in tree.body
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name.startswith("test") and node.name not in used
+    ]
+
+
 def _module(path: str) -> str:
     """Import name of a reviewed file: 'src/app.py' -> 'src.app'."""
     return path.removesuffix(".py").replace("/", ".")
@@ -293,6 +314,12 @@ def run_test(finding_id: str, test_code: str, tool_context: ToolContext) -> dict
                 "error": "The test reads the source code instead of running it. Call the code and "
                          "check its result. If the finding cannot be shown by running the code, "
                          "use mark_not_testable."}
+    uncalled = _uncalled_tests(test_code)
+    if uncalled:
+        return {"finding_id": finding_id,
+                "error": f"The test never calls {', '.join(uncalled)}, so it checks nothing. The script is "
+                         "not run by pytest: call the function at the end of the script, or write "
+                         "the asserts without a function."}
     result = run_python(request.files, test_code)
     verdict = classify(result.exit_code, result.output, result.timed_out, [file.path for file in request.files])
     output = result.output

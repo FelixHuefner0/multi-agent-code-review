@@ -66,7 +66,8 @@ Give every finding exactly one verdict, with exactly one of these two tools:
   if the bug is real and pass if it is not. Do not fix or copy the reviewed code into the test.
   Write plain asserts without try/except: a crash must make the test fail. Expect an exception
   only if the docstring says that the code raises it, and then catch exactly that exception.
-  Use only the standard library and plain assert statements (no pytest).
+  Use only the standard library and plain assert statements (no pytest). Write the asserts at
+  the top level of the script: a function that is never called checks nothing.
   Test what the code does, never its source text (no inspect.getsource).
   Example: run_test(finding_id="F1", test_code="from app import f\\nassert f(0) == 1")
 - mark_not_testable: only if no executable test is possible (design issues, hardcoded
