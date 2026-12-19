@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .comparison import InvalidReviewOutput
 
-_VALIDATOR_TOOLS = {"run_test", "static_analysis", "mark_not_testable"}
+_VALIDATOR_TOOLS = {"run_test", "run_benchmark_test", "static_analysis", "mark_not_testable"}
 _CLI_ENVIRONMENT = {
     "APPDATA", "CODEX_HOME", "COMSPEC", "HOME", "HOMEDRIVE", "HOMEPATH", "LOCALAPPDATA",
     "PATH", "PATHEXT", "SYSTEMDRIVE", "SYSTEMROOT", "TEMP", "TMP", "TMPDIR", "USERPROFILE", "WINDIR",
@@ -63,6 +63,12 @@ class _TestCall(BaseModel):
     arguments: _FindingArguments
 
 
+class _BenchmarkTestCall(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    name: Literal["run_benchmark_test"]
+    arguments: _FindingArguments
+
+
 class _StaticAnalysisCall(BaseModel):
     model_config = ConfigDict(extra="forbid")
     name: Literal["static_analysis"]
@@ -77,6 +83,10 @@ class _UntestableCall(BaseModel):
 
 class _StaticValidatorReply(_TextReply):
     calls: list[_StaticAnalysisCall | _UntestableCall] = Field(max_length=1)
+
+
+class _BenchmarkValidatorReply(_TextReply):
+    calls: list[_BenchmarkTestCall | _StaticAnalysisCall | _UntestableCall] = Field(max_length=1)
 
 
 class _ExecutableValidatorReply(_TextReply):
@@ -96,6 +106,29 @@ def _strict_schema(schema: dict) -> dict:
         schema["additionalProperties"] = False
         schema["required"] = list(schema.get("properties", {}))
     return schema
+
+
+def _read_usage(events: bytes) -> types.GenerateContentResponseUsageMetadata | None:
+    # Each invocation starts a fresh Codex thread. The terminal event holds its totals.
+    for line in reversed(events.splitlines()):
+        try:
+            event = json.loads(line)
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            continue
+        if not isinstance(event, dict) or event.get("type") != "turn.completed":
+            continue
+        usage = event.get("usage")
+        if isinstance(usage, dict):
+            input_tokens = usage.get("input_tokens")
+            output_tokens = usage.get("output_tokens")
+            if type(input_tokens) is int and type(output_tokens) is int and min(input_tokens, output_tokens) >= 0:
+                return types.GenerateContentResponseUsageMetadata(
+                    prompt_token_count=input_tokens,
+                    candidates_token_count=output_tokens,
+                    total_token_count=input_tokens + output_tokens,
+                )
+        return None
+    return None
 
 
 class CodexLlm(BaseLlm):
@@ -153,15 +186,16 @@ class CodexLlm(BaseLlm):
         reply_model: type[BaseModel] = _TextReply
         if "run_test" in tool_names:
             reply_model = _ExecutableValidatorReply
+        elif "run_benchmark_test" in tool_names:
+            reply_model = _BenchmarkValidatorReply
         elif tool_names:
             reply_model = _StaticValidatorReply
         response_model = schema or reply_model
-        reply = response_model.model_validate_json(
-            await self._run_codex(prompt, _strict_schema(response_model.model_json_schema()))
-        )
+        text, usage = await self._run_codex(prompt, _strict_schema(response_model.model_json_schema()))
+        reply = response_model.model_validate_json(text)
         if schema is not None:
             part = types.Part(text=reply.model_dump_json())
-        elif isinstance(reply, (_StaticValidatorReply, _ExecutableValidatorReply)) and reply.calls:
+        elif isinstance(reply, (_StaticValidatorReply, _BenchmarkValidatorReply, _ExecutableValidatorReply)) and reply.calls:
             call = reply.calls[0]
             if reply.text.strip() or call.name not in tool_names:
                 raise InvalidReviewOutput("Invalid ADK tool reply from Codex.")
@@ -174,9 +208,11 @@ class CodexLlm(BaseLlm):
             part = types.Part(text=reply.text)
         else:
             raise InvalidReviewOutput("Codex returned an empty ADK reply.")
-        yield LlmResponse(content=types.Content(role="model", parts=[part]))
+        yield LlmResponse(content=types.Content(role="model", parts=[part]), usage_metadata=usage)
 
-    async def _run_codex(self, prompt: str, schema: dict) -> str:
+    async def _run_codex(
+        self, prompt: str, schema: dict,
+    ) -> tuple[str, types.GenerateContentResponseUsageMetadata | None]:
         environment = {key: value for key, value in os.environ.items() if key.upper() in _CLI_ENVIRONMENT}
         with TemporaryDirectory(prefix="benchmark-codex-") as temp:
             directory = Path(temp)
@@ -187,17 +223,17 @@ class CodexLlm(BaseLlm):
                 "codex", "exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
                 "--ephemeral", "--sandbox", "read-only", "--disable", "shell_tool", "--disable", "unified_exec",
                 "--model", self.model, "-c", f"model_reasoning_effort={json.dumps(self.reasoning_effort)}",
-                "--output-schema", str(schema_path), "--output-last-message", str(result_path), "-",
+                "--json", "--output-schema", str(schema_path), "--output-last-message", str(result_path), "-",
             ]
             try:
                 process = await asyncio.create_subprocess_exec(
                     *command, cwd=directory, env=environment,
-                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL,
+                    stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL,
                 )
             except OSError as error:
                 raise RuntimeError("Could not start the Codex CLI.") from error
             try:
-                await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), self.timeout_seconds)
+                events, _ = await asyncio.wait_for(process.communicate(prompt.encode("utf-8")), self.timeout_seconds)
             except (TimeoutError, asyncio.CancelledError):
                 if process.returncode is None:
                     try:
@@ -210,4 +246,4 @@ class CodexLlm(BaseLlm):
                 raise RuntimeError(f"Codex {self.model} exited with code {process.returncode}.")
             if not result_path.is_file():
                 raise InvalidReviewOutput("Codex did not return a structured response.")
-            return result_path.read_text(encoding="utf-8")
+            return result_path.read_text(encoding="utf-8"), _read_usage(events)
