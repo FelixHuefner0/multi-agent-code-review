@@ -72,7 +72,8 @@ def tool_context() -> SimpleNamespace:
     finding = Finding(id="F1", file="pkg/calc.py", line=2, category="correctness", severity="high",
                       title="add subtracts", explanation="")
     return SimpleNamespace(state={memory.REQUEST: request.model_dump(),
-                                  memory.LEDGER: memory.add_findings({}, [finding])})
+                                  memory.LEDGER: memory.add_findings({}, [finding])},
+                           invocation_id="review-1", actions=SimpleNamespace(skip_summarization=None))
 
 
 @pytest.mark.parametrize(
@@ -165,6 +166,71 @@ def test_failing_test_with_an_expected_exception_still_confirms(monkeypatch):
     monkeypatch.setattr(validation_tools, "run_python", lambda files, test_code: failed)
 
     assert run_test("F1", EXPECTS_EXCEPTION, tool_context())["verdict"] == "confirmed"
+
+
+@pytest.mark.parametrize(
+    "test_code",
+    ["import inspect\nfrom pkg.calc import add\nassert 'try:' in inspect.getsource(add)\n",
+     "from inspect import getsource as src\nfrom pkg.calc import add\nassert '+' in src(add)\n",
+     "import inspect\nfrom pkg.calc import add\nassert len(inspect.getsourcelines(add)[0]) == 2\n"],
+    ids=["getsource", "imported under another name", "getsourcelines"],
+)
+def test_run_test_refuses_to_read_the_source(sandbox_calls, test_code):
+    """Text in the source is not behaviour, so it must not confirm or refute a finding."""
+    context = tool_context()
+
+    result = run_test("F1", test_code, context)
+
+    assert "mark_not_testable" in result["error"]
+    assert sandbox_calls == []
+    assert context.state[memory.LEDGER]["F1"]["validation"] is None
+
+
+def test_run_test_calls_are_limited(sandbox_calls):
+    context = tool_context()
+    test_code = "from pkg.calc import add\nassert add(1, 2) == 3\n"
+    limit = validation_tools.MAX_TEST_CALLS
+    for _ in range(limit):
+        run_test("F1", test_code, context)
+
+    over = run_test("F1", test_code, context)
+    assert "No more tests for F1" in over["error"]
+    assert context.actions.skip_summarization is None       # the model may still react to the error
+
+    run_test("F1", test_code, context)
+    assert context.actions.skip_summarization is True       # it did not: the validator ends
+    assert len(sandbox_calls) == limit
+
+
+def test_refused_tests_count_as_calls(sandbox_calls):
+    context = tool_context()
+    for _ in range(validation_tools.MAX_TEST_CALLS):
+        run_test("F1", "try:\n    pass\nexcept:\n    pass\n", context)
+
+    assert "No more tests" in run_test("F1", "assert True", context)["error"]
+
+
+@pytest.mark.parametrize("change", ["rebuttal round", "next review in the session"])
+def test_call_limit_starts_again(sandbox_calls, change):
+    context = tool_context()
+    for _ in range(validation_tools.MAX_TEST_CALLS + 1):
+        run_test("F1", "assert True", context)
+    if change == "rebuttal round":
+        context.state[memory.DEBATE_ROUND] = 1
+    else:
+        context.invocation_id = "review-2"
+
+    assert "error" not in run_test("F1", "assert True", context)
+
+
+def test_a_finding_can_be_tested_again(sandbox_calls):
+    context = tool_context()
+    test_code = "from pkg.calc import add\nassert add(1, 2) == 3\n"
+
+    for _ in range(2):
+        assert run_test("F1", test_code, context)["verdict"] == "refuted"
+
+    assert len(sandbox_calls) == 2
 
 
 def test_local_sandbox_runs_test_against_files(monkeypatch):
