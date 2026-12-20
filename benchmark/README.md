@@ -144,6 +144,61 @@ For Docker available directly on the host, run the same Python command with no W
 
 The JSON records the Git revision, source and manifest versions, model settings, container image, raw findings, latency, and error status for each run. A successful empty review is an empty findings list. Timeout, invalid output, and runtime failure have separate statuses. Compare the variants on their common successful code versions and their common complete pairs. These development measurements use two concurrent requests.
 
+## FH Lion and Codex workflow comparison
+
+This run compares the complete ADK workflow on the same three HumanEvalFix pilot pairs. It runs each of the six code versions once with FH Lion and once with Codex, with a fresh review session and one request at a time. Each profile uses its model for every agent role. FH Lion uses the provider's reasoning default. Codex defaults to Terra 6.1 at `low`. Long-term memory is disabled for both profiles so earlier runs cannot influence later ones.
+
+Use the FH Lion endpoint and credential settings from [`.env.example`](../.env.example) in your local `.env`. Set `MODEL` to an ID available to your FH account, with the `openai/` prefix. You also need a signed-in Codex CLI and Docker with the [pilot image](#live-development-comparison). With Docker running in Ubuntu WSL, run:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_workflow_benchmark --wsl-distribution Ubuntu
+```
+
+For Docker on the host, omit `--wsl-distribution`. Use `--output` to keep a separate report for another run. The default report is `benchmark/results/fh-codex-workflow-pilot.json`.
+
+To compare the i7 against Codex instead of FH Lion, bring up the i7 SSH tunnel on `127.0.0.1:18080` and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_workflow_benchmark --peer i7 --wsl-distribution Ubuntu
+```
+
+The i7 profile uses the server defaults for `Qwen3-14B-Q4_K_M-64K` through the OpenAI-compatible chat API. It uses the tunnel for inference and keeps the configured FH credentials separate. The default local report is `benchmark/results/final-workflow-i7-terra61-low.json`.
+
+Both validators can request the same prepared arithmetic check for a matching finding. The benchmark supplies the script and uses the existing Docker sandbox and verdict logic. The Collatz assertion enforces the same 100-line budget as the pilot probe. Other findings use static validation.
+
+The local JSON reports findings, recommendations, elapsed time, token counts, and trace IDs per review. Its `presentation` summary compares successful code versions shared by both profiles. Token totals use the subset of shared versions for which every model call reported usage in both profiles. A missing total is unknown. Codex counts come from the [CLI JSONL usage event](https://learn.chatgpt.com/docs/non-interactive-mode#make-output-machine-readable) and flow through the same ADK telemetry as FH Lion. Counts include the instructions added by each profile's client. The automatic reference counts use the [phrase-based scorer](#offline-scoring). Check the saved findings semantically before presenting those counts as final.
+
+## Held-out workflow comparison
+
+The final workflow runner uses all 40 fixed holdout pairs, with a separate session for each of the 80 code versions per model. The same ADK workflow runs for every profile. HumanEvalFix and SWR-Bench use prepared sandbox checks when a check covers the finding. CWEval uses defensive static validation. Long-term memory is disabled, and reviews default to a 180-second limit.
+
+From Windows with Docker available in Ubuntu WSL, validate the fixed inputs and run a profile:
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_final_workflow_holdout --validate-only
+.\.venv\Scripts\python.exe -m benchmark.run_final_workflow_holdout --profile terra --output benchmark/results/final-workflow/terra.json
+```
+
+`terra` and `sol` use the signed-in Codex CLI at `low`. `luna-low` and `luna-max` use the same GPT-6 Luna model through Codex at `low` and `max`, respectively. `sonnet` uses the signed-in Claude CLI at `low`. `qwen` uses the i7 tunnel with thinking disabled. Keep Qwen at one shard to measure the local model without concurrent requests. For cloud profiles, use separate output paths and a common `--shards` count when dividing the pairs across processes.
+
+The runner checkpoints after each review. Use `--resume` with the same settings to continue an interrupted shard. To continue with a longer deadline, use `--timeout-seconds 900 --continue-from <previous-checkpoint>` and write to a new output file. The runner keeps successful reviews and their original deadlines. Add `--retry-failed-once` to retry timeouts, invalid outputs, and runtime errors after the first pass. The checkpoint retains failed attempts separately from the latest result for each review. `--retry-from` can also run just the invalid outputs from an earlier checkpoint. Review the saved findings against the reference causes before reporting accuracy, since different phrasing can defeat the automatic scorer.
+
+See the [completed workflow comparison](data/final-workflow-holdout-results.md) for all six profiles, including Luna 6 at `low` and `max`, with detection, repeated findings after correction, latency, token usage, and API cost estimates.
+
+## Single agent versus complete workflow
+
+The single-agent runner reviews the same faulty and corrected versions of the 40 holdout pairs as the complete workflow. One reviewer turns its findings into a final review and can consult Ruff or run the same prepared functional check against the submitted code. CWEval remains a defensive static review. Both variants start fresh sessions with long-term memory off. The complete workflow supplies the test description to the Validator. The single agent receives it together with its review instructions.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_single_agent_holdout --profile sol --output benchmark/results/single-sol.json
+.\.venv\Scripts\python.exe -m benchmark.run_single_agent_holdout --profile qwen-9b --output benchmark/results/single-qwen-9b.json
+.\.venv\Scripts\python.exe -m benchmark.run_final_workflow_holdout --profile qwen-9b --output benchmark/results/workflow-qwen-9b.json
+```
+
+The runner accepts `terra`, `sol`, `sonnet`, `luna-low`, `luna-max`, `qwen`, and `qwen-9b`. The Codex and Sonnet profiles use their signed-in CLIs. The two Qwen profiles use the i7 tunnel with thinking disabled. Run the i7 variants one at a time to measure serial latency. The single-agent runner writes local checkpoints after each code version. Use `--resume` to continue or `--retry-from` with a separate output path to repeat technical failures using the same profile and shard.
+
+See the [paired comparison](data/single-agent-workflow-results.md) for the results and the origin of the reused workflow measurements.
+
 ## Rescore saved reviews
 
 Reference judgments compare a stored finding to a known defect in the faulty version of its pair. The judgment names the pair, reviewer variant, code version, finding index and ID, reference ID, verdict, and reason. A reference ID combines the pair ID and the 1-based position of the faulty reference, separated by a colon. The judgment file pins the SHA-256 of the raw report.

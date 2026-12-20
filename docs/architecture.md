@@ -34,8 +34,8 @@ supervisor_decider → assemble_review → CodeReview
 | `validator` | LLM + tools | Writes one test per finding; the tool runs it in Docker and records the verdict. The container has no network, a read-only filesystem, no capabilities, a process limit and a non-root user, because the model does write attack code (session `6df7003d`: `'; rm -rf /` sent through the shell injection under review). Untestable findings get the ruff issues at their line as evidence |
 | `check_validations` | function | Disputed findings (refuted/inconclusive) go back to the reviewer once |
 | `reviewer_rebuttal` | LLM, `output_schema=FindingList` | Withdraws a disputed finding or restates it more precisely |
-| `supervisor_decider` | LLM, `output_schema=SupervisorDecision` | Decides on untestable findings, writes summary and recommendation. Sees similar findings that tests confirmed in earlier reviews (long-term memory) |
-| `assemble_review` | function | Builds the final `CodeReview` from the ledger |
+| `supervisor_decider` | LLM, `output_schema=SupervisorDecision` | Chooses which unverified findings to keep and writes the summary. Sees similar findings that tests confirmed in earlier reviews (long-term memory) |
+| `assemble_review` | function | Builds the final `CodeReview` from the ledger. Requests changes when a retained finding is high or critical, otherwise approves |
 
 The control flow is a fixed ADK 2.x `Workflow` graph. LLMs make the judgements
 inside the steps. Plain Python handles bookkeeping and routing. The steps are
@@ -78,6 +78,11 @@ ends the validator's turn and unchecked findings become `inconclusive`. Without 
 limit, qwen3.5:9b repeated the same call until the run was aborted. Within the limit
 a finding can be tested again, also after `confirmed`, so the model can correct a
 test that failed for the wrong reason. The last verdict counts.
+
+The validator also has a round budget of six tool calls per pending finding,
+including refused calls and static analysis. The next call ends the turn without
+executing the tool. A request to mark a finding `not_testable` keeps its existing
+test verdict. A second such attempt for the same finding also ends the turn.
 
 ## 3. Design decisions and their basis
 

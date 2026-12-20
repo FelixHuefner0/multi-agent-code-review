@@ -34,6 +34,11 @@ Report real problems in the code below, not style preferences.
 
 Rules:
 - Only report issues you can explain with a concrete input or scenario.
+- For each correctness finding, trace one concrete input through the branches
+  and operations that actually execute. In the explanation, state the input,
+  the actual result or exception, and the result required by the task.
+- Point to the line that causes the mismatch. If the example behaves as
+  specified, leave the finding out.
 - Use the line numbers shown in the code. Give ids F1, F2, ...
 - Fewer precise findings are better than many vague ones. An empty list is a valid answer.
 

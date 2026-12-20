@@ -8,7 +8,7 @@ from google.adk.tools import FunctionTool
 from google.genai import types
 from pydantic import ValidationError
 
-from benchmark.codex_model import CodexLlm, benchmark_validator_check
+from benchmark.codex_model import CodexLlm, _read_usage, benchmark_validator_check
 from benchmark.comparison import InvalidReviewOutput
 from code_review.agent import root_agent
 from code_review.runner import review
@@ -16,6 +16,7 @@ from code_review.schemas import FindingList, ReviewRequest, SupervisorDecision
 from code_review.tools import validation_tools
 from code_review.tools.sandbox import SandboxResult
 from code_review.tools.validation_tools import mark_not_testable, run_test, static_analysis
+from observability.plugin import capture_metrics
 
 MEAN_TEST = "from mean import mean\nassert mean([2, 4]) == 3"
 
@@ -27,7 +28,7 @@ def codex_reply(monkeypatch):
     def script(reply):
         async def run(_model, prompt, schema):
             calls.append((json.loads(prompt.rsplit("\n", 1)[-1]), schema))
-            return json.dumps(reply)
+            return json.dumps(reply), None
 
         monkeypatch.setattr(CodexLlm, "_run_codex", run)
         return calls
@@ -65,6 +66,22 @@ async def test_planner_receives_adk_context_and_returns_text(codex_reply):
     assert payload["messages"] == [{"role": "user", "parts": [{"text": "Review the mean function."}]}]
     assert payload["tools"] == []
     assert schema["required"] == ["text"]
+
+
+@pytest.mark.asyncio
+async def test_requests_the_prepared_benchmark_check_by_finding_id(codex_reply):
+    def run_benchmark_test(finding_id: str) -> dict:
+        return {"finding_id": finding_id}
+
+    arguments = {"finding_id": "F1"}
+    calls = codex_reply({"text": "", "calls": [{"name": "run_benchmark_test", "arguments": arguments}]})
+
+    part = await response_part(validator_request(run_benchmark_test, mark_not_testable))
+
+    assert part.function_call.name == "run_benchmark_test"
+    assert part.function_call.args == arguments
+    _, schema = calls[0]
+    assert "_TestCall" not in schema["$defs"]
 
 
 @pytest.mark.asyncio
@@ -183,7 +200,9 @@ async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
 
     async def scripted_codex(_model, prompt, _schema):
         prompts.append(json.loads(prompt.rsplit("\n", 1)[-1]))
-        return json.dumps(next(replies))
+        return json.dumps(next(replies)), types.GenerateContentResponseUsageMetadata(
+            prompt_token_count=100, candidates_token_count=20, total_token_count=120
+        )
 
     def fake_sandbox(files, test_code):
         assert [file.path for file in files] == ["mean.py"]
@@ -199,12 +218,14 @@ async def test_benchmark_adapter_runs_through_adk_tool_round_trip(monkeypatch):
         "path": "mean.py", "content": "def mean(values):\n    return sum(values) / (len(values) + 1)\n",
     }])
 
-    with benchmark_validator_check("Check the mean of two numbers.", MEAN_TEST):
+    with capture_metrics() as metrics, benchmark_validator_check("Check the mean of two numbers.", MEAN_TEST):
         result = await review(request)
 
     assert result.findings[0].verdict == "confirmed"
     assert prompts[3]["messages"][-1]["parts"][0]["function_response"]["response"]["verdict"] == "confirmed"
     assert len(prompts) == 5
+    assert metrics["usage_reported_calls"] == metrics["model_calls"] == 5
+    assert metrics["total_tokens"] == 600
 
 
 @pytest.mark.asyncio
@@ -217,13 +238,20 @@ async def test_cli_uses_terra_medium_and_keeps_secrets_out(monkeypatch):
 
         async def communicate(self, payload):
             assert payload == b"review arithmetic"
+            events = (
+                b'{"type":"item.completed"}\n'
+                b'{"type":"turn.completed","usage":{"input_tokens":42,"cached_input_tokens":10,'
+                b'"output_tokens":8,"reasoning_output_tokens":3}}\r\n'
+            )
+            return events, None
 
     async def create_process(*args, cwd, env, **_kwargs):
         assert args[:2] == ("codex", "exec")
         assert args[args.index("--model") + 1] == "gpt-6.1-terra"
         assert args[args.index("-c") + 1] == 'model_reasoning_effort="medium"'
         assert args[args.index("--sandbox") + 1] == "read-only"
-        assert {"--ephemeral", "--ignore-user-config", "shell_tool", "unified_exec"} <= set(args)
+        assert {"--ephemeral", "--ignore-user-config", "--json", "shell_tool", "unified_exec"} <= set(args)
+        assert _kwargs["stdout"] == asyncio.subprocess.PIPE
         assert "OPENAI_API_KEY" not in env and "LLM_API_KEY" not in env
         assert Path(args[args.index("--output-schema") + 1]).parent == cwd
         Path(args[args.index("--output-last-message") + 1]).write_text('{"text": "done"}', encoding="utf-8")
@@ -231,7 +259,18 @@ async def test_cli_uses_terra_medium_and_keeps_secrets_out(monkeypatch):
 
     monkeypatch.setattr(asyncio, "create_subprocess_exec", create_process)
 
-    assert await CodexLlm()._run_codex("review arithmetic", {}) == '{"text": "done"}'
+    reply, usage = await CodexLlm()._run_codex("review arithmetic", {})
+    assert reply == '{"text": "done"}'
+    assert (usage.prompt_token_count, usage.candidates_token_count, usage.total_token_count) == (42, 8, 50)
+
+
+@pytest.mark.parametrize("event", [
+    b"invalid json\n",
+    b'{"type":"turn.completed","usage":{"input_tokens":1}}\n',
+    b'{"type":"turn.completed","usage":{"input_tokens":true,"output_tokens":3}}\n',
+])
+def test_missing_or_invalid_usage_is_unknown(event):
+    assert _read_usage(event) is None
 
 
 @pytest.mark.asyncio

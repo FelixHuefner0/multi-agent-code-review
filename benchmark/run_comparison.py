@@ -141,17 +141,30 @@ def _as_validator_test(probe: str) -> str:
     )
 
 
-def run(wsl_distribution: str | None) -> dict:
+def _benchmark_settings(wsl_distribution: str | None) -> dict:
     docker_prefix = _wsl_prefix(wsl_distribution) if wsl_distribution else []
     sandbox_image = subprocess.check_output(
         [*docker_prefix, "docker", "image", "inspect", sandbox.DOCKER_IMAGE, "--format", "{{.Id}}"],
         text=True,
-        timeout=15,
+        timeout=45 if wsl_distribution else 15,
     ).strip()
     git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip()
     git_dirty = bool(subprocess.check_output(
         ["git", "status", "--porcelain", "--untracked-files=no"], text=True
     ).strip())
+    return {
+        "git_commit": git_commit,
+        "sandbox": f"docker via WSL {wsl_distribution}" if wsl_distribution else "docker",
+        "validator_test_source": "curated_humanevalfix_checks",
+        "sandbox_image": sandbox.DOCKER_IMAGE,
+        "sandbox_image_id": sandbox_image,
+        "git_dirty": git_dirty,
+        "manifest_sha256": hashlib.sha256(DEVELOPMENT_MANIFEST.read_bytes()).hexdigest(),
+    }
+
+
+def run(wsl_distribution: str | None) -> dict:
+    settings = _benchmark_settings(wsl_distribution)
     pairs = load_case_pairs(DEVELOPMENT_MANIFEST)
     checks_by_request = {}
     for pair in pairs:
@@ -188,17 +201,10 @@ def run(wsl_distribution: str | None) -> dict:
             workflow,
             model=model.model,
             reasoning_effort=model.reasoning_effort,
-            git_commit=git_commit,
+            git_commit=settings["git_commit"],
             max_context_chars=MAX_CONTEXT_CHARS,
         ))
-    result["settings"].update({
-        "sandbox": f"docker via WSL {wsl_distribution}" if wsl_distribution else "docker",
-        "validator_test_source": "curated_humanevalfix_checks",
-        "sandbox_image": sandbox.DOCKER_IMAGE,
-        "sandbox_image_id": sandbox_image,
-        "git_dirty": git_dirty,
-        "manifest_sha256": hashlib.sha256(DEVELOPMENT_MANIFEST.read_bytes()).hexdigest(),
-    })
+    result["settings"].update(settings)
     return result
 
 

@@ -134,3 +134,46 @@ async def test_repeating_validator_is_stopped(script, fake_sandbox):
 
     assert len(validator_llm.requests) == validation_tools.MAX_TEST_CALLS + 2
     assert [f.verdict for f in result.findings] == ["confirmed"]
+
+
+@pytest.mark.asyncio
+async def test_repeated_mark_not_testable_stops_without_changing_test_verdict(script, fake_sandbox):
+    script(planner, [text("Check the average.")])
+    script(reviewer, [text({"findings": [finding("F1", "Wrong average")]})])
+    repeated = [tool_call("mark_not_testable", finding_id="F1", reason="The test passed.") for _ in range(37)]
+    validator_llm = script(validator, [check("F1", "passes"), *repeated])
+    script(rebuttal, [text({"findings": []})])
+    decider_llm = script(decider, [text({"summary": "The test passed.", "recommendation": "approve",
+                                        "keep_unverified": ["F1"]})])
+
+    result = await review(REQUEST)
+
+    assert len(validator_llm.requests) == 3
+    tool_results = [part.function_response for content in validator_llm.requests[-1].contents
+                    for part in content.parts if part.function_response]
+    assert tool_results[-1].response["verdict"] == "refuted"
+    assert '"verdict": "refuted"' in decider_llm.requests[0].contents[0].parts[0].text
+    assert result.findings == []
+
+
+@pytest.mark.asyncio
+async def test_validator_round_tool_budget_covers_static_analysis(script, monkeypatch):
+    static_calls = []
+
+    def fake_ruff(files):
+        static_calls.append(files)
+        return []
+
+    monkeypatch.setattr(validation_tools, "run_ruff", fake_ruff)
+    script(planner, [text("Check the average.")])
+    script(reviewer, [text({"findings": [finding("F1", "Wrong average")]})])
+    validator_llm = script(validator, [tool_call("static_analysis", finding_id="F1") for _ in range(50)])
+    script(rebuttal, [text({"findings": []})])
+    script(decider, [text({"summary": "No test completed.", "recommendation": "approve",
+                           "keep_unverified": ["F1"]})])
+
+    result = await review(REQUEST)
+
+    assert len(static_calls) == validation_tools.MAX_TOOL_CALLS_PER_FINDING
+    assert len(validator_llm.requests) == validation_tools.MAX_TOOL_CALLS_PER_FINDING + 1
+    assert [f.verdict for f in result.findings] == ["inconclusive"]
