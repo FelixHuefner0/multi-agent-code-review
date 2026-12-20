@@ -185,6 +185,20 @@ The runner checkpoints after each review. Use `--resume` with the same settings 
 
 See the [completed workflow comparison](data/final-workflow-holdout-results.md) for all six profiles, including Luna 6 at `low` and `max`, with detection, repeated findings after correction, latency, token usage, and API cost estimates.
 
+## Single agent versus complete workflow
+
+The single-agent runner reviews the same faulty and corrected versions of the 40 holdout pairs as the complete workflow. One reviewer turns its findings into a final review and can consult Ruff or run the same prepared functional check against the submitted code. CWEval remains a defensive static review. Both variants start fresh sessions with long-term memory off. The complete workflow supplies the test description to the Validator. The single agent receives it together with its review instructions.
+
+```powershell
+.\.venv\Scripts\python.exe -m benchmark.run_single_agent_holdout --profile sol --output benchmark/results/single-sol.json
+.\.venv\Scripts\python.exe -m benchmark.run_single_agent_holdout --profile qwen-9b --output benchmark/results/single-qwen-9b.json
+.\.venv\Scripts\python.exe -m benchmark.run_final_workflow_holdout --profile qwen-9b --output benchmark/results/workflow-qwen-9b.json
+```
+
+The runner accepts `terra`, `sol`, `sonnet`, `luna-low`, `luna-max`, `qwen`, and `qwen-9b`. The Codex and Sonnet profiles use their signed-in CLIs. The two Qwen profiles use the i7 tunnel with thinking disabled. Run the i7 variants one at a time to measure serial latency. The single-agent runner writes local checkpoints after each code version. Use `--resume` to continue or `--retry-from` with a separate output path to repeat technical failures using the same profile and shard.
+
+See the [paired comparison](data/single-agent-workflow-results.md) for the results and the origin of the reused workflow measurements.
+
 ## Rescore saved reviews
 
 Reference judgments compare a stored finding to a known defect in the faulty version of its pair. The judgment names the pair, reviewer variant, code version, finding index and ID, reference ID, verdict, and reason. A reference ID combines the pair ID and the 1-based position of the faulty reference, separated by a colon. The judgment file pins the SHA-256 of the raw report.

@@ -30,7 +30,7 @@ Qwen repeated the reference on the corrected versions of `cwe_022_2`, `cwe_095_0
 
 | Profile | Median per review | Sum of review times | Input tokens | Output tokens | Total tokens | Standard API estimate |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Qwen3 14B | 25.07 s | 35.68 min | 451,470 | 109,071 | 560,541 | $0.00 external API |
+| Qwen3 14B | 25.07 s | 35.68 min | 451,470 | 109,071 | 560,541 | — |
 | GPT-6.1 Terra | 31.62 s | 42.38 min | 7,368,441 | 43,795 | 7,412,236 | $7.59 |
 | Claude Sonnet 5.5 | 36.26 s | 49.10 min | 2,395,955 | 187,168 | 2,583,123 | $6.66 |
 | GPT-6.2 Sol | 55.65 s | 74.84 min | 8,745,611 | 60,111 | 8,805,722 | $18.09 |
@@ -39,7 +39,7 @@ Qwen repeated the reference on the corrected versions of `cwe_022_2`, `cwe_095_0
 
 The table covers the same 80 valid code reviews per profile. All model calls in those reviews reported token usage. The time sum adds review durations across concurrent cloud shards. Qwen ran serially. Qwen recovered from one timeout (180.04 s), and Sonnet recovered from three invalid outputs (109.62 s total). Luna `low` recovered from three initial invalid outputs. `Python/150` timed out at 900 seconds on its second attempt and succeeded on a targeted third attempt. Luna `low` spent 1,018.90 seconds on four unsuccessful attempts. Sol, Terra and Luna `max` completed without retries. The table covers successful attempts, with retry overhead reported here separately.
 
-The estimates use the public standard text rates checked on December 20, 2026. Multiply the recorded input and output token counts by their rates per million and add the two amounts. The saved metrics combine cached and regular input, so the estimate prices all input at the regular rate and leaves out cache-read discounts and separate cache-write prices. The cloud runs used signed-in Codex and Claude CLIs, whose billing depends on the account. Qwen's estimate covers external API charges, with local hardware and electricity outside the calculation.
+The estimates use the public standard text rates checked on December 20, 2026. Multiply the recorded input and output token counts by their rates per million and add the two amounts. The saved metrics combine cached and regular input, so the estimate prices all input at the regular rate and leaves out cache-read discounts and separate cache-write prices. The cloud runs used signed-in Codex and Claude CLIs, whose billing depends on the account. The cost column has no value for local Qwen because hardware and electricity costs were not measured.
 
 | Model | Input / 1M | Output / 1M | Public rate source |
 | --- | ---: | ---: | --- |
@@ -50,4 +50,4 @@ The estimates use the public standard text rates checked on December 20, 2026. M
 
 ## Scope of the comparison
 
-Sol found the most reference defects in this sample. Terra and Sonnet tied at 38, with Terra faster and Sonnet cheaper at the estimated standard rates. Luna `max` found four more defects than `low`, two in HumanEvalFix and two in SWR-Bench. The median review took 26.84 seconds longer at `max`. Luna `max` recorded fewer input tokens in this run, yielding a slightly lower API estimate despite using more output tokens. Qwen used the fewest recorded tokens and had the shortest median review time, with its lowest detection rate on SWR-Bench. The earlier [single-reviewer comparison](public-pair-holdout-results.md) measured the effect of supplying frozen test evidence to one reviewer. A controlled same-model comparison remains necessary to isolate the effect of the complete workflow on the full holdout.
+Sol found the most reference defects in this sample. Terra and Sonnet tied at 38, with Terra faster and Sonnet cheaper at the estimated standard rates. Luna `max` found four more defects than `low`, two in HumanEvalFix and two in SWR-Bench. The median review took 26.84 seconds longer at `max`. Luna `max` recorded fewer input tokens in this run, yielding a slightly lower API estimate despite using more output tokens. Qwen used the fewest recorded tokens and had the shortest median review time, with its lowest detection rate on SWR-Bench. The [single-reviewer evidence experiment](public-pair-holdout-results.md) measures the effect of supplying frozen test evidence. The [paired single-agent and workflow comparison](single-agent-workflow-results.md) measures both review approaches on the same faulty versions with the same model profile.

@@ -23,7 +23,7 @@ from .codex_model import CodexLlm
 from .comparison import _run_review, _score_dict
 from .holdout_workflow_checks import build_functional_checks
 from .run_holdout import load_holdout_pairs
-from .run_workflow_benchmark import _I7_MODEL, _i7_model, _review_fixture, _temporary_settings
+from .run_workflow_benchmark import _I7_MODEL, _I7_QWEN_9B_MODEL, _i7_model, _review_fixture, _temporary_settings
 
 PROFILES = {
     "terra": ("gpt-6.1-terra", "low"),
@@ -32,6 +32,7 @@ PROFILES = {
     "luna-low": ("gpt-6-luna", "low"),
     "luna-max": ("gpt-6-luna", "max"),
     "qwen": (_I7_MODEL, "none"),
+    "qwen-9b": (_I7_QWEN_9B_MODEL, "none"),
 }
 TIMEOUT_SECONDS = 180
 _RETRYABLE_STATUSES = {"timeout", "invalid_output", "runtime_error"}
@@ -110,8 +111,8 @@ async def run_shard(
     selected = pairs[shard::shards]
     model_timeout = timeout_seconds if timeout_seconds != TIMEOUT_SECONDS else None
     model_id, effort = PROFILES[profile]
-    if profile == "qwen":
-        model = _i7_model()
+    if profile in ("qwen", "qwen-9b"):
+        model = _i7_model(model_id)
         model.llm_client = _NoThinkingClient(model_timeout)
         model_settings = {"reasoning_effort": effort, "thinking_request_options": _NO_THINKING,
                           "model_call_timeout_seconds": model_timeout}

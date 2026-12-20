@@ -42,6 +42,7 @@ DEFAULT_OUTPUT = Path("benchmark/results/fh-codex-workflow-pilot.json")
 I7_OUTPUT = Path("benchmark/results/final-workflow-i7-terra61-low.json")
 _FH_HOST = "lion.aida.cs.technikum-wien.at"
 _I7_MODEL = "Qwen3-14B-Q4_K_M-64K"
+_I7_QWEN_9B_MODEL = "Qwen3.5-9B-Q8_0"
 _I7_API_BASE = "http://127.0.0.1:18080/v1"
 
 
@@ -150,11 +151,11 @@ def _fh_lion_model() -> BaseLlm:
         return get_model("reviewer")
 
 
-def _i7_model() -> BaseLlm:
+def _i7_model(model_id: str = _I7_MODEL) -> BaseLlm:
     # The OpenAI-compatible client requires a key. The local endpoint uses
     # SSH authentication, so never pass the configured FH or OpenAI credential.
     with _temporary_settings({
-        "REVIEWER_MODEL": f"openai/{_I7_MODEL}",
+        "REVIEWER_MODEL": f"openai/{model_id}",
         "REVIEWER_API_BASE": _I7_API_BASE,
         "REVIEWER_API_KEY": "i7-local-benchmark",
     }):

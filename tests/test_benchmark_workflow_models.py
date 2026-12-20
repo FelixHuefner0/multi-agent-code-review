@@ -1,11 +1,14 @@
+import json
 from os import environ
+from types import SimpleNamespace
 
 import pytest
+from google.adk.models.lite_llm import LiteLLMClient
 from google.genai import types
 
-from benchmark import run_workflow_benchmark
+from benchmark import run_single_agent_holdout, run_workflow_benchmark
 from benchmark.cases import load_case_pairs
-from code_review.schemas import Finding
+from code_review.schemas import Finding, FindingList, ReviewRequest, SourceFile
 from code_review.tools import validation_tools
 from code_review.tools.sandbox import SandboxResult
 from tests.conftest import ScriptedLlm, text, tool_call
@@ -149,6 +152,77 @@ def test_i7_profile_uses_tunnel_without_the_configured_fh_key(monkeypatch):
         "API_KEY": "i7-local-benchmark",
     }
     assert environ["REVIEWER_API_KEY"] == "fh-role-key"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("profile", "model_id"), [
+    ("qwen", "Qwen3-14B-Q4_K_M-64K"),
+    ("qwen-9b", "Qwen3.5-9B-Q8_0"),
+])
+async def test_single_agent_qwen_uses_i7_with_thinking_disabled(monkeypatch, tmp_path, profile, model_id):
+    pair = run_single_agent_holdout.load_holdout_pairs()[0]
+    model = SimpleNamespace(model=f"openai/{model_id}", llm_client=None)
+    requests = []
+
+    def fake_i7(selected_id):
+        assert selected_id == model_id
+        return model
+
+    async def fake_completion(self, **kwargs):
+        requests.append(kwargs)
+
+    async def fake_review(request, *, model, check):
+        assert check is not None
+        await model.llm_client.acompletion(model=model.model, extra_body={"keep": True})
+        return FindingList(findings=[])
+
+    monkeypatch.setattr(run_single_agent_holdout, "load_holdout_pairs", lambda: [pair])
+    monkeypatch.setattr(run_single_agent_holdout, "_i7_model", fake_i7)
+    monkeypatch.setattr(run_single_agent_holdout, "review_single_agent", fake_review)
+    monkeypatch.setattr(LiteLLMClient, "acompletion", fake_completion)
+    output = tmp_path / "qwen.json"
+
+    await run_single_agent_holdout.run_shard(profile, 0, 1, output, 900, False, "test-head")
+
+    report = json.loads(output.read_bytes())
+    assert [row["status"] for row in report["runs"]] == ["success", "success"]
+    assert report["settings"]["model"] == model.model
+    assert report["settings"]["reasoning_effort"] == "none"
+    assert requests == [{
+        "model": model.model, "timeout": 900,
+        "extra_body": {"keep": True, "chat_template_kwargs": {"enable_thinking": False},
+                       "reasoning_budget_tokens": 0, "reasoning_budget_message": ""},
+    }] * 2
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("prefix", ["```json\n", "Here are the findings.\n```json\n", "```json\nReview summary.\n"])
+async def test_single_agent_accepts_fenced_finding_array(prefix):
+    finding = Finding(id="F1", file="sample.py", line=1, category="correctness", severity="low",
+                      title="Always returns zero", explanation="The task requires the original value.")
+    request = ReviewRequest(files=[SourceFile(path="sample.py", content="def value(n): return 0\n")])
+    reply = prefix + json.dumps([finding.model_dump()]) + "\n```"
+    model = ScriptedLlm(model="qwen-test", turns=[text(reply)])
+
+    result = await run_single_agent_holdout.review_single_agent(request, model=model, check=None)
+
+    assert result.findings == [finding]
+
+
+@pytest.mark.asyncio
+async def test_single_agent_qwen_9b_consumes_tools_once(monkeypatch):
+    request = ReviewRequest(files=[SourceFile(path="sample.py", content="def value(n): return n\n")])
+    model = ScriptedLlm(model="openai/Qwen3.5-9B-Q8_0", turns=[
+        tool_call("static_analysis", finding_id="F1"), text({"findings": []}),
+    ])
+    monkeypatch.setattr(run_single_agent_holdout, "run_ruff", lambda files: [])
+
+    result = await run_single_agent_holdout.review_single_agent(request, model=model, check=None)
+
+    assert result.findings == []
+    assert set(model.requests[0].tools_dict) == {"static_analysis"}
+    assert not model.requests[1].tools_dict
+    assert model.requests[1].config.response_schema is FindingList
 
 
 def test_missing_usage_is_excluded_for_both_backends():
