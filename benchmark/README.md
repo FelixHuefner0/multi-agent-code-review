@@ -179,7 +179,7 @@ From Windows with Docker available in Ubuntu WSL, validate the fixed inputs and 
 .\.venv\Scripts\python.exe -m benchmark.run_final_workflow_holdout --profile terra --output benchmark/results/final-workflow/terra.json
 ```
 
-`terra` and `sol` use the signed-in Codex CLI at `low`. `sonnet` uses the signed-in Claude CLI at `low`. `qwen` uses the i7 tunnel with thinking disabled. Keep Qwen at one shard to measure the local model without concurrent requests. For cloud profiles, use separate output paths and a common `--shards` count when dividing the pairs across processes.
+`terra` and `sol` use the signed-in Codex CLI at `low`. `luna-low` and `luna-max` use the same GPT-6 Luna model through Codex at `low` and `max`, respectively. `sonnet` uses the signed-in Claude CLI at `low`. `qwen` uses the i7 tunnel with thinking disabled. Keep Qwen at one shard to measure the local model without concurrent requests. For cloud profiles, use separate output paths and a common `--shards` count when dividing the pairs across processes.
 
 The runner checkpoints after each review. Use `--resume` with the same settings to continue an interrupted shard. To continue with a longer deadline, use `--timeout-seconds 900 --continue-from <previous-checkpoint>` and write to a new output file. The runner keeps successful reviews and their original deadlines. Add `--retry-failed-once` to retry timeouts, invalid outputs, and runtime errors after the first pass. The checkpoint retains failed attempts separately from the latest result for each review. `--retry-from` can also run just the invalid outputs from an earlier checkpoint. Review the saved findings against the reference causes before reporting accuracy, since different phrasing can defeat the automatic scorer.
 

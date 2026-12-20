@@ -25,7 +25,14 @@ from .holdout_workflow_checks import build_functional_checks
 from .run_holdout import load_holdout_pairs
 from .run_workflow_benchmark import _I7_MODEL, _i7_model, _review_fixture, _temporary_settings
 
-PROFILES = {"terra": "gpt-6.1-terra", "sonnet": "claude-sonnet-5-5", "sol": "gpt-6.2-sol", "qwen": _I7_MODEL}
+PROFILES = {
+    "terra": ("gpt-6.1-terra", "low"),
+    "sonnet": ("claude-sonnet-5-5", "low"),
+    "sol": ("gpt-6.2-sol", "low"),
+    "luna-low": ("gpt-6-luna", "low"),
+    "luna-max": ("gpt-6-luna", "max"),
+    "qwen": (_I7_MODEL, "none"),
+}
 TIMEOUT_SECONDS = 180
 _RETRYABLE_STATUSES = {"timeout", "invalid_output", "runtime_error"}
 _RUNNER_PATH = "benchmark/run_final_workflow_holdout.py"
@@ -102,14 +109,15 @@ async def run_shard(
     checks = build_functional_checks(pairs)
     selected = pairs[shard::shards]
     model_timeout = timeout_seconds if timeout_seconds != TIMEOUT_SECONDS else None
+    model_id, effort = PROFILES[profile]
     if profile == "qwen":
         model = _i7_model()
         model.llm_client = _NoThinkingClient(model_timeout)
-        model_settings = {"reasoning_effort": "none", "thinking_request_options": _NO_THINKING,
+        model_settings = {"reasoning_effort": effort, "thinking_request_options": _NO_THINKING,
                           "model_call_timeout_seconds": model_timeout}
     else:
         model_class = ClaudeLlm if profile == "sonnet" else CodexLlm
-        model = model_class(model=PROFILES[profile], reasoning_effort="low")
+        model = model_class(model=model_id, reasoning_effort=effort)
         if model_timeout is not None:
             model.timeout_seconds = model_timeout
         model_settings = {"reasoning_effort": model.reasoning_effort, "model_call_timeout_seconds": model.timeout_seconds}
