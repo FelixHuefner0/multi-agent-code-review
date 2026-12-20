@@ -11,7 +11,7 @@ The expanded comparison adds single-agent runs for Sol and Sonnet at `low` and L
 | Profile | Variant | Found / 40 | Missed | Same defect after fix | Median per review | Review time sum | Input tokens | Output tokens | Total tokens | API estimate |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Qwen3.5 9B Q8_0, thinking off | Single agent | 22/40 | 18 | 1/40 | 3.32 s | 5.86 min | 260,122 | 16,604 | 276,726 | — |
-| Qwen3.5 9B Q8_0, thinking off | Workflow | 20/40 | 20 | 0/40 | 28.44 s | 45.32 min | 655,097 | 177,486 | 832,583 | — |
+| Qwen3.5 9B Q8_0, thinking off | Workflow | 20/40 | 20 | 0/40 | 28.14 s | 44.15 min | 657,016 | 172,526 | 829,542 | — |
 | Qwen3 14B Q4_K_M, thinking off | Single agent | 25/40 | 15 | 2/40 | 2.71 s | 3.31 min | 117,860 | 10,932 | 128,792 | — |
 | Qwen3 14B Q4_K_M, thinking off | Workflow | 31/40 | 9 | 4/40 | 25.07 s | 35.68 min | 451,470 | 109,071 | 560,541 | — |
 | Luna 6 low | Single agent | 33/40 | 7 | 1/40 | 24.84 s | 34.87 min | 4,339,436 | 25,089 | 4,364,525 | $0.45 |
@@ -33,9 +33,13 @@ An intermediate Qwen3.5 9B checkpoint held 80 valid single-agent reviews and 72 
 
 In the diagnostic replay, the Supervisor planner returned after about eight seconds. The Reviewer then issued a model request that was still unanswered at the 75-second deadline. The Validator was never reached. The prepared arithmetic check finished independently in less than one second and distinguished the faulty and corrected versions.
 
-With only a 2,048-token cap, Python/106 returned `finish_reason=length` and an unfinished JSON string. A prompt asking for shorter explanations produced the same failure. The recovery constrained explanation strings to 320 characters and suggested fixes to 200 characters in the Reviewer’s and rebuttal agent’s finding schema. It also kept the compact-output instruction, a 2,048-token cap per model call, 60 seconds per call, and 180 seconds per review. This recovered 8 valid corrected-version workflow reviews using modified output constraints. The original 72 valid workflow reviews, including all 40 faulty versions, were retained.
+With only a 2,048-token cap, Python/106 returned `finish_reason=length` and an unfinished JSON string. A prompt asking for shorter explanations produced the same failure. The recovery constrained explanation strings to 320 characters and suggested fixes to 200 characters in the Reviewer’s and rebuttal agent’s finding schema, with a compact-output instruction. The reported recovery used 8,192 output tokens per model call, 150 seconds per call, and 300 seconds per review. This recovered 8 valid corrected-version workflow reviews using modified output constraints. The original 72 valid workflow reviews, including all 40 faulty versions, were retained.
 
-Python/106 completed in 24.17 seconds with the bounded schema. Qwen3.5 9B finished with 80 valid reviews in each variant.
+The first recovery with bounded strings returned eight valid reviews at 2,048 output tokens, but 3 model calls ended at the token limit across two corrected versions. The final table uses the rerun of the same eight cases at 8,192 output tokens. 2 model calls ended at the limit in the first 8,192-token pass. Findings and the final recommendation were identical for 7/8 of the matched recovery cases. Python/150 changed from `request_changes` to `approve`. The corrected code passed an independent check for the case with input 2 that the earlier review had flagged.
+
+Matplotlib reached the 8,192-token limit twice in the Validator. The final rerun of that one corrected version also instructed the Validator to call its tools directly and give a one-sentence final response. It completed in 21.13 seconds, with 0 model calls reaching the output limit. The table uses this targeted rerun.
+
+Python/106 completed in 23.78 seconds with the bounded schema. Qwen3.5 9B finished with 80 valid reviews in each variant.
 
 ## Per dataset
 
@@ -67,7 +71,7 @@ Python/106 completed in 24.17 seconds with the bounded schema. Qwen3.5 9B finish
 
 | Profile | Both find | Single only | Workflow only | Neither finds | Technical retries single / workflow | Unsuccessful review time single / workflow |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Qwen3.5 9B Q8_0, thinking off | 17 | 5 | 3 | 15 | 2 / 12 | 27.93 / 4274.49 s |
+| Qwen3.5 9B Q8_0, thinking off | 17 | 5 | 3 | 15 | 2 / 10 | 27.93 / 4200.16 s |
 | Qwen3 14B Q4_K_M, thinking off | 22 | 3 | 9 | 6 | 6 / 1 | 24.90 / 180.04 s |
 | Luna 6 low | 29 | 4 | 2 | 5 | 5 / 6 | 126.39 / 316.54 s |
 | Luna 6 max | 37 | 1 | 0 | 2 | 0 / 0 | 0.00 / 0.00 s |
@@ -75,7 +79,7 @@ Python/106 completed in 24.17 seconds with the bounded schema. Qwen3.5 9B finish
 | Sonnet 5.5 low | 38 | 2 | 0 | 0 | 0 / 3 | 0.00 / 109.62 s |
 | Sol 6.2 low | 39 | 0 | 0 | 1 | 0 / 0 | 0.00 / 0.00 s |
 
-Unsuccessful review time covers recorded failed benchmark attempts. It excludes the interrupted request and the separate 75-second diagnostic replay.
+Unsuccessful review time covers recorded failed benchmark attempts in the reported run. It excludes the interrupted request and separate diagnostic and settings trials.
 
 ## Interpretation
 
