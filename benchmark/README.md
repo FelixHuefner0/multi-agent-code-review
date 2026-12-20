@@ -183,7 +183,7 @@ From Windows with Docker available in Ubuntu WSL, validate the fixed inputs and 
 
 The runner checkpoints after each review. Use `--resume` with the same settings to continue an interrupted shard. To continue with a longer deadline, use `--timeout-seconds 900 --continue-from <previous-checkpoint>` and write to a new output file. The runner keeps successful reviews and their original deadlines. Add `--retry-failed-once` to retry timeouts, invalid outputs, and runtime errors after the first pass. The checkpoint retains failed attempts separately from the latest result for each review. `--retry-from` can also run just the invalid outputs from an earlier checkpoint. Review the saved findings against the reference causes before reporting accuracy, since different phrasing can defeat the automatic scorer.
 
-See the [completed four-model workflow comparison](data/final-workflow-holdout-results.md) for reference detection, repeated findings after correction, latency, token usage, and API cost estimates.
+See the [completed workflow comparison](data/final-workflow-holdout-results.md) for all six profiles, including Luna 6 at `low` and `max`, with detection, repeated findings after correction, latency, token usage, and API cost estimates.
 
 ## Rescore saved reviews
 
