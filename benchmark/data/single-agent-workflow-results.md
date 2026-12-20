@@ -10,8 +10,8 @@ The expanded comparison adds single-agent runs for Sol and Sonnet at `low` and L
 
 | Profile | Variant | Found / 40 | Missed | Same defect after fix | Median per review | Review time sum | Input tokens | Output tokens | Total tokens | API estimate |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| Qwen3.5 9B Q8_0, thinking off | Single agent | 22/40 | 18 | 1/32 | 3.65 s | 5.12 min | 232,090 | 14,420 | 246,510 | — |
-| Qwen3.5 9B Q8_0, thinking off | Workflow | 20/40 | 20 | 0/32 | 28.94 s | 39.92 min | 586,160 | 155,574 | 741,734 | — |
+| Qwen3.5 9B Q8_0, thinking off | Single agent | 22/40 | 18 | 1/40 | 3.32 s | 5.86 min | 260,122 | 16,604 | 276,726 | — |
+| Qwen3.5 9B Q8_0, thinking off | Workflow | 20/40 | 20 | 0/40 | 28.44 s | 45.32 min | 655,097 | 177,486 | 832,583 | — |
 | Qwen3 14B Q4_K_M, thinking off | Single agent | 25/40 | 15 | 2/40 | 2.71 s | 3.31 min | 117,860 | 10,932 | 128,792 | — |
 | Qwen3 14B Q4_K_M, thinking off | Workflow | 31/40 | 9 | 4/40 | 25.07 s | 35.68 min | 451,470 | 109,071 | 560,541 | — |
 | Luna 6 low | Single agent | 33/40 | 7 | 1/40 | 24.84 s | 34.87 min | 4,339,436 | 25,089 | 4,364,525 | $0.45 |
@@ -29,19 +29,21 @@ A detection identifies the known defect’s cause in the final structured review
 
 Timing and tokens cover code versions with a valid review in both variants. Summed review time can exceed elapsed time when cloud shards run concurrently. API cost estimates use the [project’s documented standard rates](final-workflow-holdout-results.md#time-tokens-and-estimated-api-costs), with all input tokens priced at the regular rate. No API estimate is shown for the local Qwen runs. The benchmark did not price their hardware or electricity use.
 
-Qwen3.5 9B Q8_0, thinking off produced valid reviews in both variants for 32/40 corrected versions. The failed reviews are excluded from the denominator for repeated reports, and corresponding code versions are excluded from the timing and token comparisons. All 40 faulty versions remain in the detection comparison.
-
-The extended Qwen3.5 9B workflow recovery stopped after one successful retry and one repeat timeout. The single agent returned 80 valid reviews and the workflow returned 72. The eight missing workflow reviews were all on corrected versions. A separate, short Python/106 trace is diagnostic and excluded from the benchmark.
+An intermediate Qwen3.5 9B checkpoint held 80 valid single-agent reviews and 72 valid workflow reviews. The eight pending workflow reviews were all on corrected versions. A separate 75-second Python/106 trace is diagnostic and excluded from the benchmark.
 
 In the diagnostic replay, the Supervisor planner returned after about eight seconds. The Reviewer then issued a model request that was still unanswered at the 75-second deadline. The Validator was never reached. The prepared arithmetic check finished independently in less than one second and distinguished the faulty and corrected versions.
+
+With only a 2,048-token cap, Python/106 returned `finish_reason=length` and an unfinished JSON string. A prompt asking for shorter explanations produced the same failure. The recovery constrained explanation strings to 320 characters and suggested fixes to 200 characters in the Reviewer’s and rebuttal agent’s finding schema. It also kept the compact-output instruction, a 2,048-token cap per model call, 60 seconds per call, and 180 seconds per review. This recovered 8 valid corrected-version workflow reviews using modified output constraints. The original 72 valid workflow reviews, including all 40 faulty versions, were retained.
+
+Python/106 completed in 24.17 seconds with the bounded schema. Qwen3.5 9B finished with 80 valid reviews in each variant.
 
 ## Per dataset
 
 | Profile | Dataset | Faulty / corrected versions | Found single / workflow | Same defect after fix single / workflow |
 | --- | --- | ---: | ---: | ---: |
-| Qwen3.5 9B Q8_0, thinking off | HumanEvalFix | 19 / 12 | 16 / 16 | 0 / 0 |
+| Qwen3.5 9B Q8_0, thinking off | HumanEvalFix | 19 / 19 | 16 / 16 | 0 / 0 |
 | Qwen3.5 9B Q8_0, thinking off | CWEval | 14 / 14 | 5 / 1 | 1 / 0 |
-| Qwen3.5 9B Q8_0, thinking off | SWR-Bench | 7 / 6 | 1 / 3 | 0 / 0 |
+| Qwen3.5 9B Q8_0, thinking off | SWR-Bench | 7 / 7 | 1 / 3 | 0 / 0 |
 | Qwen3 14B Q4_K_M, thinking off | HumanEvalFix | 19 / 19 | 15 / 17 | 0 / 0 |
 | Qwen3 14B Q4_K_M, thinking off | CWEval | 14 / 14 | 9 / 11 | 2 / 4 |
 | Qwen3 14B Q4_K_M, thinking off | SWR-Bench | 7 / 7 | 1 / 3 | 0 / 0 |
@@ -65,7 +67,7 @@ In the diagnostic replay, the Supervisor planner returned after about eight seco
 
 | Profile | Both find | Single only | Workflow only | Neither finds | Technical retries single / workflow | Unsuccessful review time single / workflow |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| Qwen3.5 9B Q8_0, thinking off | 17 | 5 | 3 | 15 | 2 / 2 | 27.93 / 4200.16 s |
+| Qwen3.5 9B Q8_0, thinking off | 17 | 5 | 3 | 15 | 2 / 12 | 27.93 / 4274.49 s |
 | Qwen3 14B Q4_K_M, thinking off | 22 | 3 | 9 | 6 | 6 / 1 | 24.90 / 180.04 s |
 | Luna 6 low | 29 | 4 | 2 | 5 | 5 / 6 | 126.39 / 316.54 s |
 | Luna 6 max | 37 | 1 | 0 | 2 | 0 / 0 | 0.00 / 0.00 s |
@@ -73,7 +75,7 @@ In the diagnostic replay, the Supervisor planner returned after about eight seco
 | Sonnet 5.5 low | 38 | 2 | 0 | 0 | 0 / 3 | 0.00 / 109.62 s |
 | Sol 6.2 low | 39 | 0 | 0 | 1 | 0 / 0 | 0.00 / 0.00 s |
 
-Unsuccessful review time covers recorded failed attempts. It excludes the interrupted in-progress request and the separate diagnostic run.
+Unsuccessful review time covers recorded failed benchmark attempts. It excludes the interrupted request and the separate 75-second diagnostic replay.
 
 ## Interpretation
 
