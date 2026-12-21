@@ -14,6 +14,8 @@ The expanded comparison adds single-agent runs for Sol and Sonnet at `low` and L
 | Qwen3.5 9B Q8_0, thinking off | Workflow | 20/40 | 20 | 0/40 | 28.14 s | 44.15 min | 657,016 | 172,526 | 829,542 | — |
 | Qwen3 14B Q4_K_M, thinking off | Single agent | 25/40 | 15 | 2/40 | 2.71 s | 3.31 min | 117,860 | 10,932 | 128,792 | — |
 | Qwen3 14B Q4_K_M, thinking off | Workflow | 31/40 | 9 | 4/40 | 25.07 s | 35.68 min | 451,470 | 109,071 | 560,541 | — |
+| Qwen4 35B A3B (FH), thinking off | Single agent | 39/40 | 1 | 1/40 | 2.12 s | 2.87 min | 274,786 | 26,137 | 300,923 | — |
+| Qwen4 35B A3B (FH), thinking off | Workflow | 38/40 | 2 | 0/40 | 7.23 s | 9.40 min | 541,948 | 113,496 | 655,444 | — |
 | Luna 6 low | Single agent | 33/40 | 7 | 1/40 | 24.84 s | 34.87 min | 4,339,436 | 25,089 | 4,364,525 | $0.45 |
 | Luna 6 low | Workflow | 31/40 | 9 | 1/40 | 51.56 s | 66.57 min | 8,564,278 | 50,093 | 8,614,371 | $0.88 |
 | Luna 6 max | Single agent | 38/40 | 2 | 0/40 | 35.93 s | 53.16 min | 3,863,703 | 113,420 | 3,977,123 | $0.44 |
@@ -27,7 +29,7 @@ The expanded comparison adds single-agent runs for Sol and Sonnet at `low` and L
 
 A detection identifies the known defect’s cause in the final structured review. A reference is repeated when the same defect is reported on the corrected version. Other findings on corrected versions require their own labels to estimate the general false-positive rate.
 
-Timing and tokens cover code versions with a valid review in both variants. Summed review time can exceed elapsed time when cloud shards run concurrently. API cost estimates use the [project’s documented standard rates](final-workflow-holdout-results.md#time-tokens-and-estimated-api-costs), with all input tokens priced at the regular rate. No API estimate is shown for the local Qwen runs. The benchmark did not price their hardware or electricity use.
+Timing and tokens cover code versions with a valid review in both variants. Summed review time can exceed elapsed time when cloud shards run concurrently. API cost estimates use the [project’s documented standard rates](final-workflow-holdout-results.md#time-tokens-and-estimated-api-costs), with all input tokens priced at the regular rate. The cost estimates cover the Codex and Claude profiles. The benchmark measured token usage for the Qwen profiles and left their costs unestimated.
 
 An intermediate Qwen3.5 9B checkpoint held 80 valid single-agent reviews and 72 valid workflow reviews. The eight pending workflow reviews were all on corrected versions. A separate 75-second Python/106 trace is diagnostic and excluded from the benchmark.
 
@@ -41,6 +43,12 @@ Matplotlib reached the 8,192-token limit twice in the Validator. The final rerun
 
 Python/106 completed in 23.78 seconds with the bounded schema. Qwen3.5 9B finished with 80 valid reviews in each variant.
 
+### FH Lion run
+
+On December 21, 2026, `Qwen/Qwen4-35B-A3B` ran serially through the FH Lion endpoint with thinking disabled and the same holdout and scoring rules. Each variant completed 80 valid reviews with token usage reported for every model call in those reviews. The table sums only valid review attempts.
+
+The run retained 67 valid single-agent reviews and 30 valid workflow reviews from its initial settings. For the remaining reviews, the output limit rose from 8,192 to 16,384 tokens per model call and the model-call timeout rose from 150 to 240 seconds. The per-review deadline rose from 300 to 360 seconds for the workflow and stayed at 300 seconds for the single agent. The single-agent retries raised the call allowance from four to eight per review and enforced the existing once-per-tool instruction. The final retry of corrected `Python/50` also used a provider-enforced JSON response schema after two unstructured replies.
+
 ## Per dataset
 
 | Profile | Dataset | Faulty / corrected versions | Found single / workflow | Same defect after fix single / workflow |
@@ -51,6 +59,9 @@ Python/106 completed in 23.78 seconds with the bounded schema. Qwen3.5 9B finish
 | Qwen3 14B Q4_K_M, thinking off | HumanEvalFix | 19 / 19 | 15 / 17 | 0 / 0 |
 | Qwen3 14B Q4_K_M, thinking off | CWEval | 14 / 14 | 9 / 11 | 2 / 4 |
 | Qwen3 14B Q4_K_M, thinking off | SWR-Bench | 7 / 7 | 1 / 3 | 0 / 0 |
+| Qwen4 35B A3B (FH), thinking off | HumanEvalFix | 19 / 19 | 19 / 19 | 0 / 0 |
+| Qwen4 35B A3B (FH), thinking off | CWEval | 14 / 14 | 13 / 13 | 1 / 0 |
+| Qwen4 35B A3B (FH), thinking off | SWR-Bench | 7 / 7 | 7 / 6 | 0 / 0 |
 | Luna 6 low | HumanEvalFix | 19 / 19 | 19 / 17 | 0 / 0 |
 | Luna 6 low | CWEval | 14 / 14 | 10 / 12 | 1 / 1 |
 | Luna 6 low | SWR-Bench | 7 / 7 | 4 / 2 | 0 / 0 |
@@ -73,6 +84,7 @@ Python/106 completed in 23.78 seconds with the bounded schema. Qwen3.5 9B finish
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Qwen3.5 9B Q8_0, thinking off | 17 | 5 | 3 | 15 | 2 / 10 | 27.93 / 4200.16 s |
 | Qwen3 14B Q4_K_M, thinking off | 22 | 3 | 9 | 6 | 6 / 1 | 24.90 / 180.04 s |
+| Qwen4 35B A3B (FH), thinking off | 38 | 1 | 0 | 1 | 28 / 0 | 45.25 / 0.00 s |
 | Luna 6 low | 29 | 4 | 2 | 5 | 5 / 6 | 126.39 / 316.54 s |
 | Luna 6 max | 37 | 1 | 0 | 2 | 0 / 0 | 0.00 / 0.00 s |
 | Terra 6.1 low | 38 | 1 | 0 | 1 | 0 / 0 | 0.00 / 0.00 s |
@@ -84,3 +96,5 @@ Unsuccessful review time covers recorded failed benchmark attempts in the report
 ## Interpretation
 
 The workflow changed the number of detected references on the two local models by Qwen3.5 9B Q8_0 (-2) and Qwen3 14B Q4_K_M (+6). For the cloud profiles the changes were Luna 6 low (-2), Luna 6 max (-1), Terra 6.1 low (-1), Sonnet 5.5 low (-2), Sol 6.2 low (+0). These are paired results for the selected cases and configurations. The table shows the corresponding changes in repeated findings and runtime.
+
+On FH Qwen4 35B, the workflow missed one additional SWR-Bench reference and eliminated the one repeated reference on a corrected CWEval case. The workflow took 3.4 times as long per review at the median and used 2.2 times as many tokens. These results cover the benchmark configurations and recovery settings above.
